@@ -9,6 +9,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,6 +29,7 @@ fun BottomLeftPlayerControls(
   showChapterIndicator: Boolean,
   onLockControls: () -> Unit,
   onCycleRotation: () -> Unit,
+  onPlaybackSpeedChange: (Float) -> Unit,
   onOpenSheet: (Sheets) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -40,11 +45,17 @@ fun BottomLeftPlayerControls(
       icon = Icons.Default.ScreenRotation,
       onClick = onCycleRotation,
     )
-    // A tap opens the speed sheet, where every speed is listed with the
-    // current one marked; stepping by 0.25 on a tap was not discoverable.
+    // A tap steps the speed by 0.25 and a long press opens the picker. The
+    // label is held locally and seeded from the player, so the chip moves the
+    // moment it is tapped instead of waiting on the player's speed property.
+    var localSpeed by remember(playbackSpeed) { mutableFloatStateOf(playbackSpeed) }
     ControlsButton(
-      text = stringResource(R.string.player_speed, playbackSpeed),
-      onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+      text = stringResource(R.string.player_speed, localSpeed),
+      onClick = {
+        val next = if (localSpeed >= 2f) 0.25f else localSpeed + 0.25f
+        localSpeed = next
+        onPlaybackSpeedChange(next)
+      },
       onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
     )
     AnimatedVisibility(
