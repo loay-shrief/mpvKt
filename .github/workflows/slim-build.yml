@@ -16,10 +16,12 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools platforms;android-37 ndk;27.0.12077973
+      - name: Install the NDK used to strip the native libraries
+        # The runner image already carries the SDK platform this project
+        # compiles against (API 37), so only the NDK is installed here.
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.0.12077973" >/dev/null
+          echo "ndk installed"
 
       - name: Build release APKs
         run: ./gradlew --no-daemon :app:assembleRelease
