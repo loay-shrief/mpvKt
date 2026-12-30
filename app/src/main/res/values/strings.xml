@@ -136,6 +136,16 @@
     <string name="pref_advanced_cleared_fonts_cache">Cleared cached fonts</string>
     <string name="pref_advanced_clear_mpv_conf_cache">Clear cached mpv configurations</string>
     <string name="pref_advanced_cleared_mpv_conf_cache">Cleared cached mpv configurations</string>
+    <string name="pref_advanced_export_settings">Export settings</string>
+    <string name="pref_advanced_export_settings_summary">Saves every setting, presets included, to an XML file you choose</string>
+    <string name="pref_advanced_import_settings">Import settings</string>
+    <string name="pref_advanced_import_settings_summary">Replaces every setting from a previously exported XML file</string>
+    <string name="pref_advanced_export_done">Exported %d settings</string>
+    <string name="pref_advanced_export_failed">Could not write the file</string>
+    <string name="pref_advanced_import_done">Imported %d settings</string>
+    <string name="pref_advanced_import_failed">Could not read that file</string>
+    <string name="pref_advanced_import_confirm_title">Replace all settings?</string>
+    <string name="pref_advanced_import_confirm_subtitle">This replaces every setting with the contents of the file, including your saved presets.</string>
 
     <string name="pref_custom_buttons_title">Custom buttons</string>
     <string name="pref_custom_buttons_summary">Execute lua code with custom buttons</string>

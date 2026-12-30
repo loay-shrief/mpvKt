@@ -44,6 +44,7 @@ import kotlinx.serialization.Serializable
 import live.mehiz.mpvkt.App
 import live.mehiz.mpvkt.R
 import live.mehiz.mpvkt.preferences.preference.collectAsState
+import live.mehiz.mpvkt.preferences.SettingsBackup
 import live.mehiz.mpvkt.presentation.Screen
 import live.mehiz.mpvkt.presentation.components.ConfirmDialog
 import live.mehiz.mpvkt.presentation.crash.CrashActivity
@@ -67,6 +68,28 @@ object AdvancedPreferencesScreen : Screen {
     val preferences = App.graph.advancedPreferences
     val fileManager = App.graph.fileManager
     val scope = rememberCoroutineScope()
+    var pendingImport by remember { mutableStateOf<Uri?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+      ActivityResultContracts.CreateDocument("text/xml"),
+    ) { uri ->
+      if (uri != null) {
+        scope.launch {
+          val count = SettingsBackup.export(context, uri)
+          Toast.makeText(
+            context,
+            if (count != null) {
+              context.getString(R.string.pref_advanced_export_done, count)
+            } else {
+              context.getString(R.string.pref_advanced_export_failed)
+            },
+            Toast.LENGTH_SHORT,
+          ).show()
+        }
+      }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+      ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) pendingImport = uri }
     Scaffold(
       topBar = {
         TopAppBar(
@@ -274,6 +297,38 @@ object AdvancedPreferencesScreen : Screen {
               ).show()
             },
           )
+          Preference(
+            title = { Text(text = stringResource(id = R.string.pref_advanced_export_settings)) },
+            summary = { Text(text = stringResource(id = R.string.pref_advanced_export_settings_summary)) },
+            onClick = { exportLauncher.launch(SettingsBackup.DEFAULT_FILENAME) },
+          )
+          Preference(
+            title = { Text(text = stringResource(id = R.string.pref_advanced_import_settings)) },
+            summary = { Text(text = stringResource(id = R.string.pref_advanced_import_settings_summary)) },
+            onClick = { importLauncher.launch(arrayOf("text/xml", "application/xml", "*/*")) },
+          )
+          pendingImport?.let { uri ->
+            ConfirmDialog(
+              stringResource(R.string.pref_advanced_import_confirm_title),
+              stringResource(R.string.pref_advanced_import_confirm_subtitle),
+              onConfirm = {
+                pendingImport = null
+                scope.launch {
+                  val count = SettingsBackup.import(context, uri)
+                  Toast.makeText(
+                    context,
+                    if (count != null) {
+                      context.getString(R.string.pref_advanced_import_done, count)
+                    } else {
+                      context.getString(R.string.pref_advanced_import_failed)
+                    },
+                    Toast.LENGTH_SHORT,
+                  ).show()
+                }
+              },
+              onCancel = { pendingImport = null },
+            )
+          }
         }
       }
     }
