@@ -571,11 +571,14 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
           } else {
             fadeOut(playerControlsExitAnimationSpec())
           },
+          // Wrapped to its own content on purpose. It used to take whatever
+          // width was left between the seekbar's start and the right group's
+          // start, and in portrait that is much narrower than in landscape -
+          // narrow enough that the later buttons were laid out past the row's
+          // own bounds and never received a tap.
           modifier = Modifier.constrainAs(bottomLeftControls) {
             bottom.linkTo(seekbar.top)
             start.linkTo(seekbar.start)
-            width = Dimension.fillToConstraints
-            end.linkTo(bottomRightControls.start)
           },
         ) {
           val showChapterIndicator by playerPreferences.currentChaptersIndicator.collectAsState()
