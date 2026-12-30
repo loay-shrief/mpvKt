@@ -90,7 +90,25 @@ class VideoSettings(
 
   fun setUpscale(mode: UpscaleMode) {
     decoderPreferences.upscaleMode.set(mode)
-    mpv.prop("glsl-shaders", UpscaleShaders.shaderList(mode))
+    applyUpscale(mode)
+  }
+
+  /**
+   * Upscaling is applied two ways on purpose. The scaler options are mpv's own
+   * and always take effect; the shader chain is set on top of them, so a mode
+   * that is selected always sharpens the picture even on a renderer that
+   * ignores custom shaders.
+   */
+  private fun applyUpscale(mode: UpscaleMode) {
+    val shaders = UpscaleShaders.shaderList(mode)
+    val sharp = mode != UpscaleMode.Off
+    runCatching {
+      mpv.setOptionString("glsl-shaders", shaders)
+      mpv.prop("glsl-shaders", shaders)
+      mpv.prop("scale", if (sharp) "ewa_lanczossharp" else "lanczos")
+      mpv.prop("scale-antiring", if (sharp) 0.8 else 0.0)
+      mpv.prop("dscale", if (sharp) "ewa_lanczos" else "mitchell")
+    }
   }
 
   fun setFilter(filter: VideoFilters, value: Int) {

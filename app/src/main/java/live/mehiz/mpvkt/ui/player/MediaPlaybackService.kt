@@ -57,6 +57,7 @@ import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.preferences.Equalizer
 import live.mehiz.mpvkt.database.entities.PlaybackStateEntity
 import live.mehiz.mpvkt.ui.player.controls.components.panels.toColorHexString
+import live.mehiz.mpvkt.ui.player.UpscaleMode
 import live.mehiz.mpvkt.ui.player.audio.EarpieceRouter
 import live.mehiz.mpvkt.ui.player.manager.PlayerManager
 import java.io.File
@@ -406,8 +407,14 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       if (it.isNotEmpty()) mpv.setOptionString("af", it)
     }
 
-    UpscaleShaders.shaderList(decoderPreferences.upscaleMode.get()).let {
+    val upscaleMode = decoderPreferences.upscaleMode.get()
+    UpscaleShaders.shaderList(upscaleMode).let {
       if (it.isNotEmpty()) mpv.setOptionString("glsl-shaders", it)
+    }
+    if (upscaleMode != UpscaleMode.Off) {
+      mpv.setOptionString("scale", "ewa_lanczossharp")
+      mpv.setOptionString("scale-antiring", "0.8")
+      mpv.setOptionString("dscale", "ewa_lanczos")
     }
 
     when (decoderPreferences.debanding.get()) {
