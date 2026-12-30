@@ -40,6 +40,10 @@ class VideoSettings(
   val statisticsPage: StateFlow<Int> = advancedPreferences.enabledStatisticsPage.stateIn(scope)
   val aspect: StateFlow<VideoAspect> = playerPreferences.videoAspect.stateIn(scope)
   val upscale: StateFlow<UpscaleMode> = decoderPreferences.upscaleMode.stateIn(scope)
+  // Audio-only files report no video format; the speed sheet keeps a separate
+  // speed for those.
+  val isAudio: StateFlow<Boolean> = mpv.propFlow<String>("video-format", "")
+    .mapState(scope, { true }) { it.isBlank() }
 
   fun setDecoder(decoder: Decoder) {
     mpv.prop("hwdec", decoder.value)

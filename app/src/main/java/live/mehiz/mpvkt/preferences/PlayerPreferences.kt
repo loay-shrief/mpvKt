@@ -31,6 +31,9 @@ class PlayerPreferences(preferenceStore: PreferenceStore) {
   val showChaptersButton = preferenceStore.getBoolean("show_video_chapters_button")
 
   val defaultSpeed = preferenceStore.getFloat("default_speed", 1f)
+
+  // Speed kept for audio playback, so a podcast speed does not follow videos.
+  val musicSpeed = preferenceStore.getFloat("music_speed", 1f)
   val speedPresets = preferenceStore.getStringSet(
     "default_speed_presets",
     setOf("0.25", "0.5", "0.75", "1.0", "1.25", "1.5", "1.75", "2.0", "2.5", "3.0", "3.5", "4.0"),

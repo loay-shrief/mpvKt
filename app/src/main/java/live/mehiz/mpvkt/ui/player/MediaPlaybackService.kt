@@ -15,13 +15,16 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Binder
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.provider.MediaStore
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import android.util.Log
+import android.view.KeyEvent
 import android.view.Surface
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -59,6 +62,7 @@ import java.io.File
 @Suppress("TooManyFunctions", "LargeClass")
 class MediaPlaybackService : MediaBrowserServiceCompat() {
   companion object {
+    private const val HEADSET_PRESS_WINDOW_MS = 400L
     private const val NOTIFICATION_ID = 69420
     private const val NOTIFICATION_CHANNEL_ID = "mpvkt_playback_channel"
 
@@ -190,7 +194,17 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     if (intent.action == SERVICE_INTERFACE) super.onBind(intent)!! else binder
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    MediaButtonReceiver.handleIntent(mediaSession, intent)
+    val keyEvent = intent?.let {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        it.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+      } else {
+        @Suppress("DEPRECATION")
+        it.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+      }
+    }
+    if (keyEvent == null || !handleMediaButton(keyEvent)) {
+      MediaButtonReceiver.handleIntent(mediaSession, intent)
+    }
     when (intent?.action) {
       ACTION_PLAY -> paused = false
       ACTION_PAUSE -> paused = true
@@ -558,6 +572,10 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     val title = mpv.getPropertyString("media-title")
     if (title.isNullOrBlank() || title.isDigitsOnly()) mpv.setPropertyString("media-title", fileName)
     val name = fileName
+    // Audio keeps its own speed, so a podcast speed does not follow videos.
+    if (mpv.getPropertyString("video-format").isNullOrBlank()) {
+      mpv.prop("speed", playerPreferences.musicSpeed.get().toDouble())
+    }
     ioScope.launch { loadVideoPlaybackState(name) }
   }
 
@@ -697,6 +715,51 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       SingleActionGesture.Seek -> if (direction != 0) seekBy(direction)
       SingleActionGesture.PlayPause -> paused = !paused
       SingleActionGesture.Custom -> mpv.command("keypress", key.keyCode)
+    }
+  }
+
+  // Headset buttons: one press play/pause, two presses next, three previous.
+  // The presses are counted here because a session callback only sees the
+  // already-resolved play/pause, not how many times the button was pressed.
+  private val mediaButtonHandler = Handler(Looper.getMainLooper())
+  private var mediaButtonPresses = 0
+  private val mediaButtonAction = Runnable {
+    val presses = mediaButtonPresses
+    mediaButtonPresses = 0
+    when (presses) {
+      1 -> paused = !paused
+      2 -> skipToNext()
+      else -> skipToPrevious()
+    }
+  }
+
+  /** Returns true when the event was a headset button press this service handled. */
+  private fun handleMediaButton(event: KeyEvent): Boolean {
+    val isHeadsetKey = event.keyCode == KeyEvent.KEYCODE_HEADSETHOOK ||
+      event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ||
+      event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY ||
+      event.keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE
+    if (!isHeadsetKey) return false
+    if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return true
+    mediaButtonPresses += 1
+    mediaButtonHandler.removeCallbacks(mediaButtonAction)
+    mediaButtonHandler.postDelayed(mediaButtonAction, HEADSET_PRESS_WINDOW_MS)
+    return true
+  }
+
+  private fun skipToNext() {
+    if (queue.isNotEmpty()) {
+      playQueueOffset(1)
+    } else {
+      runGesture(gesturePreferences.mediaNextGesture.get(), 1, CustomKeyCodes.MediaNext)
+    }
+  }
+
+  private fun skipToPrevious() {
+    if (queue.isNotEmpty()) {
+      playQueueOffset(-1)
+    } else {
+      runGesture(gesturePreferences.mediaPreviousGesture.get(), -1, CustomKeyCodes.MediaPrevious)
     }
   }
 

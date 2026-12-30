@@ -577,7 +577,11 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
             onCycleRotation = viewModel::cycleScreenRotations,
             onPlaybackSpeedChange = {
               playback.setSpeed(it)
-              playback.setDefaultSpeed(it)
+              if (playerManager.video.isAudio.value) {
+                playerPreferences.musicSpeed.set(it)
+              } else {
+                playback.setDefaultSpeed(it)
+              }
             },
             onOpenSheet = onOpenSheet,
           )
