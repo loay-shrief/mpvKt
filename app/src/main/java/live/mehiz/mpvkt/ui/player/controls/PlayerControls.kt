@@ -73,7 +73,9 @@ import live.mehiz.mpvkt.ui.player.Panels
 import live.mehiz.mpvkt.ui.player.PlayerActivity
 import live.mehiz.mpvkt.ui.player.PlayerUpdates
 import live.mehiz.mpvkt.ui.player.PlayerViewModel
+import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.ui.player.Sheets
+import live.mehiz.mpvkt.ui.player.UpscaleMode
 import live.mehiz.mpvkt.ui.player.VideoAspect
 import live.mehiz.mpvkt.ui.player.controls.components.BrightnessSlider
 import live.mehiz.mpvkt.ui.player.controls.components.ControlsButton
@@ -746,7 +748,16 @@ private fun PlayerPanelsHost(viewModel: PlayerViewModel, onOpenPanel: (Panels) -
     isGpuNextEnabled = video.isGpuNext.collectAsState().value,
     filterValue = { filterValues[it] ?: 0 },
     upscale = video.upscale.collectAsState().value,
-    onUpscaleChange = video::setUpscale,
+    onUpscaleChange = { mode ->
+      video.setUpscale(mode)
+      // Say what happened: shaders load, or they are missing from the install.
+      val message = when {
+        mode == UpscaleMode.Off -> "Upscale off"
+        UpscaleShaders.isInstalled(mode) -> "Upscale: " + mode.name
+        else -> "Upscale shaders missing"
+      }
+      viewModel.playerUpdate.update { PlayerUpdates.ShowText(message) }
+    },
     onEqualizerChange = video::setEqualizer,
     vibrance = video.vibrance.collectAsState().value,
     onVibranceChange = video::setVibrance,
