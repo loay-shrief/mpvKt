@@ -41,10 +41,9 @@ import live.mehiz.mpvkt.preferences.FilterPreset
 import live.mehiz.mpvkt.preferences.FilterPresets
 import live.mehiz.mpvkt.preferences.preference.collectAsState
 import live.mehiz.mpvkt.presentation.components.ExpandableCard
-import live.mehiz.mpvkt.ui.player.DebandSettings
-import live.mehiz.mpvkt.ui.player.Debanding
 import live.mehiz.mpvkt.ui.player.VideoFilters
 import live.mehiz.mpvkt.ui.player.controls.CARDS_MAX_WIDTH
+import live.mehiz.mpvkt.ui.player.controls.components.panels.components.MultiCardPanel
 import live.mehiz.mpvkt.ui.player.controls.panelCardsColors
 import live.mehiz.mpvkt.ui.theme.spacing
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
@@ -53,18 +52,33 @@ import me.zhanghai.compose.preference.ProvidePreferenceLocals
  * Video filter presets: the ready-made set, the user's own saved presets, and
  * the actions to apply, save and delete them.
  *
- * A preset is a named snapshot of the filters and the deband settings, so
- * applying one is just writing the same values the sliders write, and saving
- * one writes a single preference string that the settings export carries.
+ * Reached from the "Presets" button in the player's More sheet, next to Filters.
  */
 @Composable
-fun VideoSettingsPresetsCard(
+fun VideoPresetsPanel(
   filterValue: (VideoFilters) -> Int,
   onFilterValueChange: (VideoFilters, Int) -> Unit,
-  deband: Debanding,
-  onDebandChange: (Debanding) -> Unit,
-  debandSettings: (DebandSettings) -> Int,
-  onDebandSettingsChange: (DebandSettings, Int) -> Unit,
+  onDismissRequest: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  MultiCardPanel(
+    onDismissRequest = onDismissRequest,
+    titleRes = R.string.player_sheets_presets_title,
+    cardCount = 1,
+    modifier = modifier,
+  ) { _, cardModifier ->
+    PresetsCard(
+      filterValue = filterValue,
+      onFilterValueChange = onFilterValueChange,
+      modifier = cardModifier,
+    )
+  }
+}
+
+@Composable
+private fun PresetsCard(
+  filterValue: (VideoFilters) -> Int,
+  onFilterValueChange: (VideoFilters, Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val decoderPreferences = App.graph.decoderPreferences
@@ -76,10 +90,6 @@ fun VideoSettingsPresetsCard(
   fun apply(preset: FilterPreset) {
     VideoFilters.entries.forEach { filter ->
       onFilterValueChange(filter, preset.filterValue(filter))
-    }
-    onDebandChange(preset.debandingMode())
-    DebandSettings.entries.forEach { setting ->
-      onDebandSettingsChange(setting, preset.debandSettingValue(setting))
     }
   }
 
@@ -107,14 +117,14 @@ fun VideoSettingsPresetsCard(
           items(FilterPresets.builtIn, key = { "builtin_${it.name}" }) { preset ->
             PresetChip(
               name = preset.name,
-              selected = FilterPresets.matches(preset, filterValue, deband, debandSettings),
+              selected = FilterPresets.matches(preset, filterValue),
               onClick = { apply(preset) },
             )
           }
           items(customPresets, key = { "custom_${it.name}" }) { preset ->
             PresetChip(
               name = preset.name,
-              selected = FilterPresets.matches(preset, filterValue, deband, debandSettings),
+              selected = FilterPresets.matches(preset, filterValue),
               onClick = { apply(preset) },
               onDelete = { presetToDelete = preset },
             )
@@ -146,7 +156,7 @@ fun VideoSettingsPresetsCard(
         TextButton(
           enabled = presetName.isNotBlank(),
           onClick = {
-            val preset = FilterPresets.fromCurrent(presetName, filterValue, deband, debandSettings)
+            val preset = FilterPresets.fromCurrent(presetName, filterValue)
             if (preset.name.isNotBlank()) {
               decoderPreferences.filterPresets.set(
                 FilterPresets.serialize(FilterPresets.upsert(customPresets, preset)),

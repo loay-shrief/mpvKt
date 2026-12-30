@@ -73,6 +73,7 @@ enum class Panels {
   SubtitleDelay,
   AudioDelay,
   VideoFilters,
+  VideoPresets,
 }
 
 sealed class PlayerUpdates {

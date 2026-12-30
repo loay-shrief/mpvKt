@@ -134,6 +134,7 @@ fun PlayerSheets(
         onAudioChannelsChange = onAudioChannelsChange,
         onDismissRequest = onDismissRequest,
         onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
+        onEnterPresetsPanel = { onOpenPanel(Panels.VideoPresets) },
         customButtons = buttons,
       )
     }

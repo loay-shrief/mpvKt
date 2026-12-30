@@ -26,6 +26,7 @@ import live.mehiz.mpvkt.ui.player.controls.components.panels.SubColorType
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubtitleDelayPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubtitleSettingsPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubtitlesBorderStyle
+import live.mehiz.mpvkt.ui.player.controls.components.panels.VideoPresetsPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.VideoSettingsPanel
 
 @Composable
@@ -166,14 +167,17 @@ fun PlayerPanels(
         VideoSettingsPanel(
           onDismissRequest = onDismissRequest,
           onVideoFilterChange = onVideoFilterChange,
-          deband = deband,
-          onDebandChange = onDebandChange,
-          debandSettings = debandSettings,
-          onDebandSettingsChange = onDebandSettingsChange,
-          onDebandReset = onDebandReset,
           isGpuNextEnabled = isGpuNextEnabled,
           filterValue = filterValue,
           onFilterReset = onFilterReset,
+        )
+      }
+
+      Panels.VideoPresets -> {
+        VideoPresetsPanel(
+          filterValue = filterValue,
+          onFilterValueChange = onVideoFilterChange,
+          onDismissRequest = onDismissRequest,
         )
       }
     }

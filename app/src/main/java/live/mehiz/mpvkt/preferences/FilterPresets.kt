@@ -1,11 +1,9 @@
 package live.mehiz.mpvkt.preferences
 
-import live.mehiz.mpvkt.ui.player.DebandSettings
-import live.mehiz.mpvkt.ui.player.Debanding
 import live.mehiz.mpvkt.ui.player.VideoFilters
 
 /**
- * A named snapshot of the video filters and the deband settings.
+ * A named snapshot of the video filters.
  *
  * Presets are plain local values: the whole list is stored as one string in the
  * app's preference file (see [FilterPresets.serialize]), which means the
@@ -18,11 +16,6 @@ data class FilterPreset(
   val contrast: Int = 0,
   val gamma: Int = 0,
   val hue: Int = 0,
-  val debanding: String = Debanding.None.name,
-  val debandIterations: Int = 1,
-  val debandThreshold: Int = 48,
-  val debandRange: Int = 16,
-  val debandGrain: Int = 32,
 ) {
   fun filterValue(filter: VideoFilters): Int = when (filter) {
     VideoFilters.BRIGHTNESS -> brightness
@@ -31,16 +24,6 @@ data class FilterPreset(
     VideoFilters.GAMMA -> gamma
     VideoFilters.HUE -> hue
   }
-
-  fun debandingMode(): Debanding =
-    Debanding.entries.firstOrNull { it.name == debanding } ?: Debanding.None
-
-  fun debandSettingValue(setting: DebandSettings): Int = when (setting) {
-    DebandSettings.Iterations -> debandIterations
-    DebandSettings.Threshold -> debandThreshold
-    DebandSettings.Range -> debandRange
-    DebandSettings.Grain -> debandGrain
-  }
 }
 
 object FilterPresets {
@@ -48,7 +31,7 @@ object FilterPresets {
 
   private const val RECORD_SEPARATOR = "\n"
   private const val FIELD_SEPARATOR = "|"
-  private const val FIELD_COUNT = 11
+  private const val FIELD_COUNT = 6
 
   /** Ready-made presets. Not stored: they always exist and cannot be deleted. */
   val builtIn: List<FilterPreset> = listOf(
@@ -83,7 +66,6 @@ object FilterPresets {
       brightness = 8,
       contrast = -12,
       saturation = -6,
-      debanding = Debanding.CPU.name,
     ),
   )
 
@@ -109,11 +91,6 @@ object FilterPresets {
           contrast = parts[3].toIntOrNull() ?: 0,
           gamma = parts[4].toIntOrNull() ?: 0,
           hue = parts[5].toIntOrNull() ?: 0,
-          debanding = parts[6].ifBlank { Debanding.None.name },
-          debandIterations = parts[7].toIntOrNull() ?: 1,
-          debandThreshold = parts[8].toIntOrNull() ?: 48,
-          debandRange = parts[9].toIntOrNull() ?: 16,
-          debandGrain = parts[10].toIntOrNull() ?: 32,
         )
       }
       .take(MAX_PRESETS)
@@ -130,23 +107,16 @@ object FilterPresets {
         preset.contrast.toString(),
         preset.gamma.toString(),
         preset.hue.toString(),
-        preset.debanding,
-        preset.debandIterations.toString(),
-        preset.debandThreshold.toString(),
-        preset.debandRange.toString(),
-        preset.debandGrain.toString(),
       ).joinToString(FIELD_SEPARATOR)
     }
     .filter { it.isNotBlank() }
     .take(MAX_PRESETS)
     .joinToString(RECORD_SEPARATOR)
 
-  /** Captures the live values under [name]. */
+  /** Captures the live filter values under [name]. */
   fun fromCurrent(
     name: String,
     filterValue: (VideoFilters) -> Int,
-    debanding: Debanding,
-    debandValue: (DebandSettings) -> Int,
   ): FilterPreset = FilterPreset(
     name = cleanName(name),
     brightness = filterValue(VideoFilters.BRIGHTNESS),
@@ -154,23 +124,13 @@ object FilterPresets {
     contrast = filterValue(VideoFilters.CONTRAST),
     gamma = filterValue(VideoFilters.GAMMA),
     hue = filterValue(VideoFilters.HUE),
-    debanding = debanding.name,
-    debandIterations = debandValue(DebandSettings.Iterations),
-    debandThreshold = debandValue(DebandSettings.Threshold),
-    debandRange = debandValue(DebandSettings.Range),
-    debandGrain = debandValue(DebandSettings.Grain),
   )
 
-  /** True when the live values are exactly [preset]'s. */
+  /** True when the live filter values are exactly [preset]'s. */
   fun matches(
     preset: FilterPreset,
     filterValue: (VideoFilters) -> Int,
-    debanding: Debanding,
-    debandValue: (DebandSettings) -> Int,
-  ): Boolean =
-    VideoFilters.entries.all { preset.filterValue(it) == filterValue(it) } &&
-      DebandSettings.entries.all { preset.debandSettingValue(it) == debandValue(it) } &&
-      preset.debandingMode() == debanding
+  ): Boolean = VideoFilters.entries.all { preset.filterValue(it) == filterValue(it) }
 
   /** Adds [preset], replacing a saved preset with the same name (that is "edit"). */
   fun upsert(existing: List<FilterPreset>, preset: FilterPreset): List<FilterPreset> {

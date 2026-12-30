@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.HeadsetOff
 import androidx.compose.material.icons.filled.KeyboardAlt
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timer
@@ -74,6 +76,7 @@ fun MoreSheet(
   onAudioChannelsChange: (AudioChannels) -> Unit,
   onDismissRequest: () -> Unit,
   onEnterFiltersPanel: () -> Unit,
+  onEnterPresetsPanel: () -> Unit,
   customButtons: ImmutableList<CustomButtonEntity>,
   modifier: Modifier = Modifier,
 ) {
@@ -98,6 +101,9 @@ fun MoreSheet(
           style = MaterialTheme.typography.headlineMedium,
         )
         Row(
+          modifier = Modifier
+            .weight(1f, fill = false)
+            .horizontalScroll(rememberScrollState()),
           verticalAlignment = Alignment.CenterVertically,
         ) {
           IconToggleButton(
@@ -143,6 +149,15 @@ fun MoreSheet(
             ) {
               Icon(imageVector = Icons.Default.Tune, contentDescription = null)
               Text(text = stringResource(id = R.string.player_sheets_filters_title))
+            }
+          }
+          TextButton(onClick = onEnterPresetsPanel) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+            ) {
+              Icon(imageVector = Icons.Default.List, contentDescription = null)
+              Text(text = stringResource(id = R.string.player_sheets_presets_title))
             }
           }
         }
