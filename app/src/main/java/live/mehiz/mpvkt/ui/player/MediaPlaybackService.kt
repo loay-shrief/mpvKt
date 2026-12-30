@@ -180,7 +180,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     // Music queue: when a track reaches its end, start the next one.
     mpv.propFlow<Boolean>("eof-reached")
       .onEach { reached ->
-        if (reached && queue.isNotEmpty() && queueIndex < queue.lastIndex) playQueueOffset(1)
+        if (reached == true && queue.isNotEmpty() && queueIndex < queue.lastIndex) playQueueOffset(1)
       }
       .launchIn(scope)
   }
