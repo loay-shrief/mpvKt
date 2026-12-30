@@ -243,6 +243,7 @@
     <string name="player_sheets_filters_title">Filters</string>
     <string name="player_sheets_filters_vibrance">Vibrance</string>
     <string name="player_sheets_filters_skin">Skin</string>
+    <string name="player_pip_unavailable">Picture-in-picture is turned off for this app in the phone settings</string>
     <string name="player_sheets_filters_brightness">Brightness</string>
     <string name="player_sheets_filters_contrast">Contrast</string>
     <string name="player_sheets_filters_gamma">Gamma</string>

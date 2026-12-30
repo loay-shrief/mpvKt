@@ -522,15 +522,25 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
           },
         ) {
           val activity = LocalActivity.current!! as PlayerActivity
+          val pipBlockedMessage = stringResource(R.string.player_pip_unavailable)
           BottomRightPlayerControls(
             customButton = customButton,
             customButtonTitle = customButtonTitle,
             isPipAvailable = activity.isPipSupported,
             onPipClick = {
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                activity.enterPictureInPictureMode(activity.createPipParams())
-              } else {
-                activity.enterPictureInPictureMode()
+              // The system can refuse picture-in-picture outright, which used to
+              // look like a dead button. Say so instead.
+              val entered = runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                  activity.enterPictureInPictureMode(activity.createPipParams())
+                } else {
+                  @Suppress("DEPRECATION")
+                  activity.enterPictureInPictureMode()
+                  true
+                }
+              }.getOrDefault(false)
+              if (!entered) {
+                viewModel.playerUpdate.update { PlayerUpdates.ShowText(pipBlockedMessage) }
               }
             },
             onCustomButtonClick = { customButton?.let(playerManager::runCustomButton) },
