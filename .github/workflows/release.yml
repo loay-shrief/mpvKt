@@ -3,10 +3,10 @@ name: Make release
 permissions:
   contents: write
 
+# Personal fork: releases are published by hand, so this upstream release job
+# no longer runs on a tag push.
 on:
-  push:
-    tags:
-      - v*
+  workflow_dispatch:
 
 jobs:
   release-for-github:
