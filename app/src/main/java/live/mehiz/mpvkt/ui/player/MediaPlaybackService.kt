@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 import live.mehiz.mpvkt.App
 import live.mehiz.mpvkt.R
 import live.mehiz.mpvkt.database.entities.CustomButtonEntity
+import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.preferences.ColourFilters
 import live.mehiz.mpvkt.preferences.Equalizer
 import live.mehiz.mpvkt.database.entities.PlaybackStateEntity
@@ -195,6 +196,28 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       .onEach { (eventId, _) -> if (eventId == MPV.mpvEvent.MPV_EVENT_FILE_LOADED) onFileLoaded() }
       .launchIn(scope)
     // Music queue: when a track reaches its end, start the next one.
+    // Upscale mode changes apply to the file that is already playing: the shader
+    // chain is set, the GL renderer is put in place, and the file is reloaded so
+    // the renderer rebuilds with the chain loaded.
+    decoderPreferences.upscaleMode.changes()
+      .onEach { mode ->
+        val shaders = UpscaleShaders.shaderList(mode)
+        if (mode == UpscaleMode.Off) {
+          mpv.setOptionString("glsl-shaders", "")
+          mpv.prop("glsl-shaders", "")
+          return@onEach
+        }
+        if (shaders.isEmpty()) return@onEach
+        mpv.setOptionString("glsl-shaders", shaders)
+        mpv.setOptionString("vo", "gpu")
+        mpv.setOptionString("gpu-context", "android")
+        mpv.setOptionString("scale", "ewa_lanczossharp")
+        mpv.setPropertyString("vo", "gpu")
+        mpv.prop("glsl-shaders", shaders)
+        reloadCurrentEntry()
+      }
+      .launchIn(scope)
+
     mpv.propFlow<Boolean>("eof-reached")
       .onEach { reached ->
         if (reached == true) onTrackFinished()
@@ -293,6 +316,12 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     if (target !in queue.indices) return
     queueIndex = target
     playQueueEntry()
+  }
+
+  /** Re-loads the entry the queue is on, so the renderer rebuilds with new options. */
+  private fun reloadCurrentEntry() {
+    val path = queue.getOrNull(queueIndex) ?: return
+    mpv.command("loadfile", path)
   }
 
   /** The next track, following shuffle and repeat. Null when there is none. */
@@ -518,6 +547,17 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
 
   private fun initOptions() {
     voInUse = if (decoderPreferences.gpuNext.get()) "gpu-next" else "gpu"
+    val upscaleMode = decoderPreferences.upscaleMode.get()
+    if (upscaleMode != UpscaleMode.Off) {
+      // Real shaders need the GL renderer; gpu-next ignores glsl-shaders.
+      UpscaleShaders.shaderList(upscaleMode).takeIf { it.isNotEmpty() }?.let { shaders ->
+        mpv.setOptionString("glsl-shaders", shaders)
+        mpv.setOptionString("vo", "gpu")
+        mpv.setOptionString("gpu-context", "android")
+        mpv.setOptionString("scale", "ewa_lanczossharp")
+        voInUse = "gpu"
+      }
+    }
     mpv.setOptionString("vo", voInUse)
     mpv.setOptionString("profile", "fast")
     mpv.setOptionString("hwdec", if (decoderPreferences.tryHWDecoding.get()) "auto" else "no")

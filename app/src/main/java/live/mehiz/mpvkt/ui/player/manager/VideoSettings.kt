@@ -5,6 +5,7 @@ import `is`.xyz.mpv.prop
 import `is`.xyz.mpv.propFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.preferences.ColourFilters
 import live.mehiz.mpvkt.preferences.Equalizer
 import live.mehiz.mpvkt.preferences.AdvancedPreferences
@@ -106,15 +107,32 @@ class VideoSettings(
       vibrance = decoderPreferences.vibrance.get(),
       skin = decoderPreferences.skin.get(),
       saturation = decoderPreferences.saturationFilter.get(),
-      sharpen = sharpenAmount(decoderPreferences.upscaleMode.get()),
+      sharpen = 0f,
     )
   }
 
-  /** How hard the upscale mode sharpens; 0 when it is off. */
-  fun sharpenAmount(mode: UpscaleMode): Float = when (mode) {
-    UpscaleMode.Off -> 0f
-    UpscaleMode.Fsr -> 1.0f
-    UpscaleMode.Anime4K -> 1.8f
+  /**
+   * Upscaling is a real shader chain, and mpv only runs one on the GL renderer:
+   * vo=gpu with the Android context. gpu-next is a different renderer and
+   * ignores glsl-shaders, which is why the first attempt showed nothing on a
+   * phone with gpu-next switched on.
+   */
+  fun applyUpscale(mode: UpscaleMode) {
+    if (mode == UpscaleMode.Off) {
+      mpv.setOptionString("glsl-shaders", "")
+      mpv.prop("glsl-shaders", "")
+      return
+    }
+    val shaders = UpscaleShaders.shaderList(mode)
+    if (shaders.isEmpty()) return
+    mpv.setOptionString("glsl-shaders", shaders)
+    mpv.setOptionString("vo", "gpu")
+    mpv.setOptionString("gpu-context", "android")
+    mpv.setOptionString("scale", "ewa_lanczossharp")
+    // Re-setting vo is what makes the renderer rebuild with the chain loaded;
+    // the property set is what a file that is already playing picks up.
+    mpv.setPropertyString("vo", "gpu")
+    mpv.prop("glsl-shaders", shaders)
   }
 
   /**
@@ -134,6 +152,7 @@ class VideoSettings(
   fun setUpscale(mode: UpscaleMode) {
     decoderPreferences.upscaleMode.set(mode)
     applyColour()
+    applyUpscale(mode)
   }
 
   fun setFilter(filter: VideoFilters, value: Int) {
