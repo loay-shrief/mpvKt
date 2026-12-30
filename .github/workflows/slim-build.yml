@@ -24,7 +24,9 @@ jobs:
           echo "ndk installed"
 
       - name: Build release APKs
-        run: ./gradlew --no-daemon :app:assembleRelease
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
