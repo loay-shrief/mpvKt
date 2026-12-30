@@ -575,14 +575,6 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
             currentChapter = chapters.getOrNull(currentChapter),
             onLockControls = viewModel::lockControls,
             onCycleRotation = viewModel::cycleScreenRotations,
-            onPlaybackSpeedChange = {
-              playback.setSpeed(it)
-              if (playerManager.video.isAudio.value) {
-                playerPreferences.musicSpeed.set(it)
-              } else {
-                playback.setDefaultSpeed(it)
-              }
-            },
             onOpenSheet = onOpenSheet,
           )
         }
@@ -631,8 +623,18 @@ private fun PlayerSheetsHost(
     decoder = decoder,
     onUpdateDecoder = playerManager.video::setDecoder,
     speed = playbackSpeed,
-    onSpeedChange = { playerManager.playback.setSpeed(it.toFixed(2)) },
-    onMakeDefaultSpeed = { playerManager.playback.setDefaultSpeed(it.toFixed(2)) },
+    onSpeedChange = {
+      playerManager.playback.setSpeed(it.toFixed(2))
+      // Music keeps its own speed, so a podcast speed does not follow videos.
+      if (playerManager.video.isAudio.value) playerPreferences.musicSpeed.set(it)
+    },
+    onMakeDefaultSpeed = {
+      if (playerManager.video.isAudio.value) {
+        playerPreferences.musicSpeed.set(it)
+      } else {
+        playerManager.playback.setDefaultSpeed(it.toFixed(2))
+      }
+    },
     onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
     onRemoveSpeedPreset = { playerPreferences.speedPresets -= it.toFixed(2).toString() },
     onResetSpeedPresets = playerPreferences.speedPresets::delete,

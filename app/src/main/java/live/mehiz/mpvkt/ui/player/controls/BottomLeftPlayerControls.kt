@@ -25,7 +25,6 @@ fun BottomLeftPlayerControls(
   showChapterIndicator: Boolean,
   onLockControls: () -> Unit,
   onCycleRotation: () -> Unit,
-  onPlaybackSpeedChange: (Float) -> Unit,
   onOpenSheet: (Sheets) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -41,9 +40,11 @@ fun BottomLeftPlayerControls(
       icon = Icons.Default.ScreenRotation,
       onClick = onCycleRotation,
     )
+    // A tap opens the speed sheet, where every speed is listed with the
+    // current one marked; stepping by 0.25 on a tap was not discoverable.
     ControlsButton(
       text = stringResource(R.string.player_speed, playbackSpeed),
-      onClick = { onPlaybackSpeedChange(if (playbackSpeed >= 2) 0.25f else playbackSpeed + 0.25f) },
+      onClick = { onOpenSheet(Sheets.PlaybackSpeed) },
       onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
     )
     AnimatedVisibility(
