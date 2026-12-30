@@ -97,6 +97,8 @@ fun PlayerPanels(
   // Vibrance, part of the filters card and of a preset
   vibrance: Int,
   onVibranceChange: (Int) -> Unit,
+  skin: Int,
+  onSkinChange: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   AnimatedContent(
@@ -182,6 +184,8 @@ fun PlayerPanels(
           filterValue = filterValue,
           vibrance = vibrance,
           onVibranceChange = onVibranceChange,
+          skin = skin,
+          onSkinChange = onSkinChange,
           onFilterReset = onFilterReset,
         )
       }
@@ -207,6 +211,8 @@ fun PlayerPanels(
           onFilterValueChange = onVideoFilterChange,
           vibrance = vibrance,
           onVibranceChange = onVibranceChange,
+          skin = skin,
+          onSkinChange = onSkinChange,
           onDismissRequest = onDismissRequest,
         )
       }

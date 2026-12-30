@@ -737,6 +737,8 @@ private fun PlayerPanelsHost(viewModel: PlayerViewModel, onOpenPanel: (Panels) -
     onEqualizerChange = video::setEqualizer,
     vibrance = video.vibrance.collectAsState().value,
     onVibranceChange = video::setVibrance,
+    skin = video.skin.collectAsState().value,
+    onSkinChange = video::setSkin,
     debandSettings = { debandSettings[it] ?: 0 },
     modifier = Modifier,
   )

@@ -54,6 +54,7 @@ import live.mehiz.mpvkt.App
 import live.mehiz.mpvkt.R
 import live.mehiz.mpvkt.database.entities.CustomButtonEntity
 import live.mehiz.mpvkt.data.UpscaleShaders
+import live.mehiz.mpvkt.preferences.ColourFilters
 import live.mehiz.mpvkt.preferences.Equalizer
 import live.mehiz.mpvkt.database.entities.PlaybackStateEntity
 import live.mehiz.mpvkt.ui.player.controls.components.panels.toColorHexString
@@ -407,10 +408,11 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       if (it.isNotEmpty()) mpv.setOptionString("af", it)
     }
 
-    decoderPreferences.vibrance.get().let { vibrance ->
-      if (vibrance > 0) {
-        mpv.command("vf", "add", "@vibrance:lavfi=[vibrance=intensity=${vibrance / 100f}]")
-      }
+    ColourFilters.graph(
+      decoderPreferences.vibrance.get(),
+      decoderPreferences.skin.get(),
+    ).let { graph ->
+      if (graph.isNotEmpty()) mpv.command("vf", "add", "@colour:lavfi=[$graph]")
     }
 
     val upscaleMode = decoderPreferences.upscaleMode.get()
@@ -421,6 +423,12 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       mpv.setOptionString("scale", "ewa_lanczossharp")
       mpv.setOptionString("scale-antiring", "0.8")
       mpv.setOptionString("dscale", "ewa_lanczos")
+      val amount = if (upscaleMode == UpscaleMode.Anime4K) "1.6" else "1.0"
+      mpv.command(
+        "vf",
+        "add",
+        "@upscale:lavfi=[unsharp=luma_msize_x=5:luma_msize_y=5:luma_amount=$amount]",
+      )
     }
 
     when (decoderPreferences.debanding.get()) {

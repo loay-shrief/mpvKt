@@ -60,6 +60,8 @@ fun VideoPresetsPanel(
   onFilterValueChange: (VideoFilters, Int) -> Unit,
   vibrance: Int,
   onVibranceChange: (Int) -> Unit,
+  skin: Int,
+  onSkinChange: (Int) -> Unit,
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -74,6 +76,8 @@ fun VideoPresetsPanel(
       onFilterValueChange = onFilterValueChange,
       vibrance = vibrance,
       onVibranceChange = onVibranceChange,
+      skin = skin,
+      onSkinChange = onSkinChange,
       modifier = cardModifier,
     )
   }
@@ -85,6 +89,8 @@ private fun PresetsCard(
   onFilterValueChange: (VideoFilters, Int) -> Unit,
   vibrance: Int,
   onVibranceChange: (Int) -> Unit,
+  skin: Int,
+  onSkinChange: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val decoderPreferences = App.graph.decoderPreferences
@@ -98,6 +104,7 @@ private fun PresetsCard(
       onFilterValueChange(filter, preset.filterValue(filter))
     }
     onVibranceChange(preset.vibrance)
+    onSkinChange(preset.skin)
   }
 
   ExpandableCard(
@@ -124,14 +131,14 @@ private fun PresetsCard(
           items(FilterPresets.builtIn, key = { "builtin_${it.name}" }) { preset ->
             PresetChip(
               name = preset.name,
-              selected = FilterPresets.matches(preset, filterValue, vibrance),
+              selected = FilterPresets.matches(preset, filterValue, vibrance, skin),
               onClick = { apply(preset) },
             )
           }
           items(customPresets, key = { "custom_${it.name}" }) { preset ->
             PresetChip(
               name = preset.name,
-              selected = FilterPresets.matches(preset, filterValue, vibrance),
+              selected = FilterPresets.matches(preset, filterValue, vibrance, skin),
               onClick = { apply(preset) },
               onDelete = { presetToDelete = preset },
             )
@@ -163,7 +170,7 @@ private fun PresetsCard(
         TextButton(
           enabled = presetName.isNotBlank(),
           onClick = {
-            val preset = FilterPresets.fromCurrent(presetName, filterValue, vibrance)
+            val preset = FilterPresets.fromCurrent(presetName, filterValue, vibrance, skin)
             if (preset.name.isNotBlank()) {
               decoderPreferences.filterPresets.set(
                 FilterPresets.serialize(FilterPresets.upsert(customPresets, preset)),

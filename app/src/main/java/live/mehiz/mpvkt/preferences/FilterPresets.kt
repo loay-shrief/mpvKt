@@ -17,6 +17,7 @@ data class FilterPreset(
   val gamma: Int = 0,
   val hue: Int = 0,
   val vibrance: Int = 0,
+  val skin: Int = 0,
 ) {
   fun filterValue(filter: VideoFilters): Int = when (filter) {
     VideoFilters.BRIGHTNESS -> brightness
@@ -72,6 +73,7 @@ object FilterPresets {
       gamma = 10,
       saturation = 40,
       vibrance = 55,
+      skin = 45,
     ),
     FilterPreset(
       name = "Vibrance 2",
@@ -80,6 +82,7 @@ object FilterPresets {
       gamma = 10,
       saturation = 60,
       vibrance = 55,
+      skin = 45,
     ),
     FilterPreset(
       name = "Vibrance 3",
@@ -88,6 +91,7 @@ object FilterPresets {
       gamma = 10,
       saturation = 80,
       vibrance = 55,
+      skin = 45,
     ),
     FilterPreset(
       name = "Soft",
@@ -120,6 +124,7 @@ object FilterPresets {
           gamma = parts[4].toIntOrNull() ?: 0,
           hue = parts[5].toIntOrNull() ?: 0,
           vibrance = parts.getOrNull(6)?.toIntOrNull() ?: 0,
+          skin = parts.getOrNull(7)?.toIntOrNull() ?: 0,
         )
       }
       .take(MAX_PRESETS)
@@ -137,6 +142,7 @@ object FilterPresets {
         preset.gamma.toString(),
         preset.hue.toString(),
         preset.vibrance.toString(),
+        preset.skin.toString(),
       ).joinToString(FIELD_SEPARATOR)
     }
     .filter { it.isNotBlank() }
@@ -148,6 +154,7 @@ object FilterPresets {
     name: String,
     filterValue: (VideoFilters) -> Int,
     vibrance: Int,
+    skin: Int,
   ): FilterPreset = FilterPreset(
     name = cleanName(name),
     brightness = filterValue(VideoFilters.BRIGHTNESS),
@@ -156,6 +163,7 @@ object FilterPresets {
     gamma = filterValue(VideoFilters.GAMMA),
     hue = filterValue(VideoFilters.HUE),
     vibrance = vibrance,
+    skin = skin,
   )
 
   /** True when the live filter values are exactly [preset]'s. */
@@ -163,9 +171,11 @@ object FilterPresets {
     preset: FilterPreset,
     filterValue: (VideoFilters) -> Int,
     vibrance: Int,
+    skin: Int,
   ): Boolean =
     VideoFilters.entries.all { preset.filterValue(it) == filterValue(it) } &&
-      preset.vibrance == vibrance
+      preset.vibrance == vibrance &&
+      preset.skin == skin
 
   /** Adds [preset], replacing a saved preset with the same name (that is "edit"). */
   fun upsert(existing: List<FilterPreset>, preset: FilterPreset): List<FilterPreset> {

@@ -15,6 +15,8 @@ fun VideoSettingsPanel(
   filterValue: (VideoFilters) -> Int,
   vibrance: Int,
   onVibranceChange: (Int) -> Unit,
+  skin: Int,
+  onSkinChange: (Int) -> Unit,
   onFilterReset: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -31,6 +33,8 @@ fun VideoSettingsPanel(
         onFilterValueChange = onVideoFilterChange,
         vibrance = vibrance,
         onVibranceChange = onVibranceChange,
+        skin = skin,
+        onSkinChange = onSkinChange,
         onReset = onFilterReset,
         modifier = cardModifier,
       )

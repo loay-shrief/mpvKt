@@ -242,6 +242,7 @@
     <string name="player_sheets_deband_grain">Grain</string>
     <string name="player_sheets_filters_title">Filters</string>
     <string name="player_sheets_filters_vibrance">Vibrance</string>
+    <string name="player_sheets_filters_skin">Skin</string>
     <string name="player_sheets_filters_brightness">Brightness</string>
     <string name="player_sheets_filters_contrast">Contrast</string>
     <string name="player_sheets_filters_gamma">Gamma</string>

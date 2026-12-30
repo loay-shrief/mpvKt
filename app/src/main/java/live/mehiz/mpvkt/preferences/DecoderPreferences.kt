@@ -39,6 +39,10 @@ class DecoderPreferences(preferenceStore: PreferenceStore) {
   // saturation property it protects skin tones.
   val vibrance = preferenceStore.getInt("vibrance", 0)
 
+  // Skin protection 0..100: pulls cyan into the red and yellow ranges so faces
+  // stay pale while the rest of the picture gains colour.
+  val skin = preferenceStore.getInt("skin", 0)
+
   // Ten equalizer gains in dB, serialized by Equalizer.
   val equalizerGains = preferenceStore.getString("equalizer_gains", "")
 

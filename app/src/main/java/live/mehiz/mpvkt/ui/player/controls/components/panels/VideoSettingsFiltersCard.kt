@@ -34,6 +34,8 @@ fun VideoSettingsFiltersCard(
   onFilterValueChange: (VideoFilters, Int) -> Unit,
   vibrance: Int,
   onVibranceChange: (Int) -> Unit,
+  skin: Int,
+  onSkinChange: (Int) -> Unit,
   onReset: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -78,6 +80,17 @@ fun VideoSettingsFiltersCard(
           value = vibrance,
           valueText = vibrance.toString(),
           onChange = onVibranceChange,
+          max = 100,
+          min = 0,
+        )
+
+        // Skin pulls cyan into the red and yellow ranges, so faces stay pale
+        // while the rest of the picture keeps the colour it gained.
+        SliderItem(
+          label = stringResource(R.string.player_sheets_filters_skin),
+          value = skin,
+          valueText = skin.toString(),
+          onChange = onSkinChange,
           max = 100,
           min = 0,
         )
