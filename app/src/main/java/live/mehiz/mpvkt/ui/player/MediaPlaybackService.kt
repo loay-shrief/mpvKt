@@ -66,6 +66,12 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     const val ACTION_STOP = "live.mehiz.mpvkt.action.STOP"
     const val ACTION_SKIP_FORWARD = "live.mehiz.mpvkt.action.SKIP_FORWARD"
     const val ACTION_SKIP_BACKWARD = "live.mehiz.mpvkt.action.SKIP_BACKWARD"
+    const val ACTION_NEXT = "live.mehiz.mpvkt.action.NEXT"
+    const val ACTION_PREVIOUS = "live.mehiz.mpvkt.action.PREVIOUS"
+
+    /** A list of media URIs to play in order, and where to start in it. */
+    const val EXTRA_QUEUE = "live.mehiz.mpvkt.extra.QUEUE"
+    const val EXTRA_QUEUE_INDEX = "live.mehiz.mpvkt.extra.QUEUE_INDEX"
   }
 
   inner class MediaPlaybackBinder : Binder() {
@@ -102,6 +108,11 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     private set
   private var playIntent: Intent? = null
   private var pendingFile: String? = null
+
+  // Queue: a set of files the user chose together (a music folder). Empty for
+  // single-file playback, where nothing changes from before.
+  private var queue: List<String> = emptyList()
+  private var queueIndex = 0
   private var hasSurface = false
   private var savedVid: String? = null
   private var voInUse = "gpu"
@@ -166,6 +177,12 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     mpv.eventFlow
       .onEach { (eventId, _) -> if (eventId == MPV.mpvEvent.MPV_EVENT_FILE_LOADED) onFileLoaded() }
       .launchIn(scope)
+    // Music queue: when a track reaches its end, start the next one.
+    mpv.propFlow<Boolean>("eof-reached")
+      .onEach { reached ->
+        if (reached && queue.isNotEmpty() && queueIndex < queue.lastIndex) playQueueOffset(1)
+      }
+      .launchIn(scope)
   }
 
   override fun onBind(intent: Intent): IBinder =
@@ -179,6 +196,8 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       ACTION_STOP -> stopPlayback(fromOutside = true)
       ACTION_SKIP_FORWARD -> seekBy(1)
       ACTION_SKIP_BACKWARD -> seekBy(-1)
+      ACTION_NEXT -> playQueueOffset(1)
+      ACTION_PREVIOUS -> playQueueOffset(-1)
     }
     return START_NOT_STICKY
   }
@@ -208,6 +227,16 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
 
   // playback
   fun play(intent: Intent) {
+    val queued = intent.getStringArrayListExtra(EXTRA_QUEUE)
+    if (queued != null && queued.isNotEmpty()) {
+      queue = queued
+      queueIndex = intent.getIntExtra(EXTRA_QUEUE_INDEX, 0).coerceIn(0, queued.lastIndex)
+      playIntent = intent
+      playQueueEntry()
+      return
+    }
+    queue = emptyList()
+    queueIndex = 0
     val path = getPlayableUri(intent) ?: return
     if (fileName.isNotBlank()) saveState()
     playIntent = intent
@@ -215,6 +244,25 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     if (hasSurface) mpv.command("loadfile", path) else pendingFile = path
     requestAudioFocus()
     mediaSession.isActive = true
+  }
+
+  /** Loads the entry the queue is currently on. */
+  private fun playQueueEntry() {
+    val path = queue.getOrNull(queueIndex) ?: return
+    if (fileName.isNotBlank()) saveState()
+    playerManager.thumbnailer.sourceUri = path.toUri()
+    if (hasSurface) mpv.command("loadfile", path) else pendingFile = path
+    requestAudioFocus()
+    mediaSession.isActive = true
+  }
+
+  /** Moves the queue by [offset] and plays the entry it lands on, if any. */
+  private fun playQueueOffset(offset: Int) {
+    if (queue.isEmpty()) return
+    val target = queueIndex + offset
+    if (target !in queue.indices) return
+    queueIndex = target
+    playQueueEntry()
   }
 
   fun stopPlayback(fromOutside: Boolean = false) {
@@ -756,9 +804,9 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       .setOnlyAlertOnce(true)
       .setOngoing(!paused)
       .addAction(
-        R.drawable.baseline_fast_rewind_24,
-        getString(R.string.notification_rewind),
-        serviceIntent(ACTION_SKIP_BACKWARD, 4),
+        R.drawable.baseline_skip_previous_24,
+        getString(R.string.notification_previous),
+        serviceIntent(ACTION_PREVIOUS, 6),
       )
       .addAction(
         if (paused) R.drawable.baseline_play_arrow_24 else R.drawable.baseline_pause_24,
@@ -766,9 +814,9 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         if (paused) serviceIntent(ACTION_PLAY, 1) else serviceIntent(ACTION_PAUSE, 2),
       )
       .addAction(
-        R.drawable.baseline_fast_forward_24,
-        getString(R.string.notification_forward),
-        serviceIntent(ACTION_SKIP_FORWARD, 3),
+        R.drawable.baseline_skip_next_24,
+        getString(R.string.notification_next),
+        serviceIntent(ACTION_NEXT, 7),
       )
       .addAction(
         R.drawable.sharp_shadow_24,

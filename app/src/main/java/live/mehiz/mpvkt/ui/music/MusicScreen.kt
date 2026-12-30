@@ -41,6 +41,7 @@ import live.mehiz.mpvkt.R
 import live.mehiz.mpvkt.data.AudioFolder
 import live.mehiz.mpvkt.data.AudioLibrary
 import live.mehiz.mpvkt.data.AudioTrack
+import live.mehiz.mpvkt.ui.player.MediaPlaybackService
 import live.mehiz.mpvkt.presentation.Screen
 import live.mehiz.mpvkt.ui.player.PlayerActivity
 import live.mehiz.mpvkt.ui.utils.LocalBackStack
@@ -163,7 +164,7 @@ object MusicScreen : Screen {
                   },
                   modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { playTrack(context, track) },
+                    .clickable { playFromFolder(context, folder, folder.tracks.indexOf(track)) },
                 )
               }
             }
@@ -173,9 +174,15 @@ object MusicScreen : Screen {
     }
   }
 
-  private fun playTrack(context: Context, track: AudioTrack) {
-    val intent = Intent(Intent.ACTION_VIEW, track.uri.toUri())
+  /** Plays the whole folder from [index], so the notification can skip tracks. */
+  private fun playFromFolder(context: Context, folder: AudioFolder, index: Int) {
+    val intent = Intent(Intent.ACTION_VIEW, folder.tracks[index].uri.toUri())
     intent.setClass(context, PlayerActivity::class.java)
+    intent.putStringArrayListExtra(
+      MediaPlaybackService.EXTRA_QUEUE,
+      ArrayList(folder.tracks.map { it.uri }),
+    )
+    intent.putExtra(MediaPlaybackService.EXTRA_QUEUE_INDEX, index)
     context.startActivity(intent)
   }
 }
