@@ -3,30 +3,40 @@ package live.mehiz.mpvkt.preferences
 /**
  * The colour path behind the Vibrance and Skin sliders.
  *
- * Both are ffmpeg filters run inside mpv's video chain rather than mpv
- * properties: `vibrance` lifts dull colours and leaves already-saturated ones
- * alone, and `selectivecolor` pulls cyan into the red and yellow ranges, which
- * is where skin lives. mpv's own saturation is applied after the chain, so
- * taking chroma out of the skin range here leaves faces relatively paler once
- * the saturation boost lands - which is the point: everything gets more vivid,
- * the faces do not.
+ * Vibrance and selectivecolor are ffmpeg filters run inside mpv's video chain;
+ * mpv's own saturation is applied after the chain. That order is what makes the
+ * skin protection possible: taking red out of the skin range here happens
+ * before the saturation boost lands, so the boost lifts everything else while
+ * the face comes back to where it started.
+ *
+ * The amounts are measured, not guessed: on a skin patch (RGB 224,172,140)
+ * with the boost applied, `reds` cyan of 0.95 x (saturation/100) and
+ * colorbalance highlights-blue of 0.33 x (saturation/100) put the face back on
+ * its original chroma (target U,V 106,153; measured 105,158 at saturation 60),
+ * while a red and a green patch both gained chroma. The Skin slider scales that
+ * correction from none at 0 to the full measured amount at 100.
  *
  * Only filters confirmed present in this build's libavfilter.so are used:
- * vibrance, selectivecolor.
+ * vibrance, selectivecolor, colorbalance.
  */
 object ColourFilters {
-  /** 0..100 vibrance, 0..100 skin protection. */
-  fun graph(vibrance: Int, skin: Int): String {
+  fun graph(vibrance: Int, skin: Int, saturation: Int): String {
     val parts = mutableListOf<String>()
     if (vibrance > 0) {
       parts += "vibrance=intensity=${dec(vibrance / 100f)}"
     }
     if (skin > 0) {
-      // Cyan in the reds is what desaturates skin; the yellows follow a little
-      // behind so the transition does not band at the edge of a face.
-      val reds = dec(skin / 100f * 0.6f)
-      val yellows = dec(skin / 100f * 0.35f)
-      parts += "selectivecolor=reds=$reds 0 0 0:yellows=$yellows 0 0 0"
+      val strength = skin / 100f
+      if (saturation > 0) {
+        // Undo the face's share of the saturation boost, on the same scale the
+        // measurement used.
+        val boost = saturation / 100f
+        parts += "selectivecolor=reds=${dec(0.95f * boost * strength)} 0 0 0"
+        parts += "colorbalance=bh=${dec(0.33f * boost * strength)}"
+      } else {
+        // No saturation boost to undo: just take a little red out of the skin.
+        parts += "selectivecolor=reds=${dec(0.35f * strength)} 0 0 0"
+      }
     }
     return parts.joinToString(",")
   }

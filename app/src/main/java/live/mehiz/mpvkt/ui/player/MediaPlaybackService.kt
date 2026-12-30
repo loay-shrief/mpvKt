@@ -411,6 +411,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     ColourFilters.graph(
       decoderPreferences.vibrance.get(),
       decoderPreferences.skin.get(),
+      decoderPreferences.saturationFilter.get(),
     ).let { graph ->
       if (graph.isNotEmpty()) mpv.command("vf", "add", "@colour:lavfi=[$graph]")
     }

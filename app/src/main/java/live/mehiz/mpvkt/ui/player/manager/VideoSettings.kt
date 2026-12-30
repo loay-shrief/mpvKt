@@ -93,21 +93,30 @@ class VideoSettings(
 
   fun setVibrance(value: Int) {
     decoderPreferences.vibrance.set(value)
-    applyColour(value, decoderPreferences.skin.get())
+    applyColour()
   }
 
   fun setSkin(value: Int) {
     decoderPreferences.skin.set(value)
-    applyColour(decoderPreferences.vibrance.get(), value)
+    applyColour()
+  }
+
+  /** Re-applies the colour chain from the current vibrance, skin and saturation. */
+  fun applyColour() {
+    applyColour(
+      vibrance = decoderPreferences.vibrance.get(),
+      skin = decoderPreferences.skin.get(),
+      saturation = decoderPreferences.saturationFilter.get(),
+    )
   }
 
   /**
    * Vibrance and skin protection are one lavfi chain, not properties, so they
    * are applied and replaced together.
    */
-  fun applyColour(vibrance: Int, skin: Int) {
+  fun applyColour(vibrance: Int, skin: Int, saturation: Int) {
     mpv.command("vf", "remove", "@colour")
-    val graph = ColourFilters.graph(vibrance, skin)
+    val graph = ColourFilters.graph(vibrance, skin, saturation)
     if (graph.isNotEmpty()) {
       mpv.command("vf", "add", "@colour:lavfi=[$graph]")
     }
@@ -150,6 +159,9 @@ class VideoSettings(
   fun setFilter(filter: VideoFilters, value: Int) {
     filter.preference(decoderPreferences).set(value)
     mpv.prop(filter.mpvProperty, value)
+    // The skin protection is calibrated against the saturation value, so the
+    // colour chain follows it.
+    if (filter == VideoFilters.SATURATION) applyColour()
   }
 
   fun resetFilters() {

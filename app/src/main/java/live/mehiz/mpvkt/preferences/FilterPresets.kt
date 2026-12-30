@@ -73,7 +73,7 @@ object FilterPresets {
       gamma = 10,
       saturation = 40,
       vibrance = 55,
-      skin = 45,
+      skin = 100,
     ),
     FilterPreset(
       name = "Vibrance 2",
@@ -82,7 +82,7 @@ object FilterPresets {
       gamma = 10,
       saturation = 60,
       vibrance = 55,
-      skin = 45,
+      skin = 100,
     ),
     FilterPreset(
       name = "Vibrance 3",
@@ -91,7 +91,7 @@ object FilterPresets {
       gamma = 10,
       saturation = 80,
       vibrance = 55,
-      skin = 45,
+      skin = 100,
     ),
     FilterPreset(
       name = "Soft",
