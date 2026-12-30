@@ -83,6 +83,12 @@ android {
     resources {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+    // Compress the native libraries inside the APK instead of storing them
+    // uncompressed: the download shrinks by more than half, which is what
+    // matters for a file that is handed over by link.
+    jniLibs {
+      useLegacyPackaging = true
+    }
   }
   val abiCodes = mapOf(
     "armeabi-v7a" to 1,
