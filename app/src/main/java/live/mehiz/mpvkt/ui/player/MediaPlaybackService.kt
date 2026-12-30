@@ -57,6 +57,7 @@ import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.preferences.Equalizer
 import live.mehiz.mpvkt.database.entities.PlaybackStateEntity
 import live.mehiz.mpvkt.ui.player.controls.components.panels.toColorHexString
+import live.mehiz.mpvkt.ui.player.audio.EarpieceRouter
 import live.mehiz.mpvkt.ui.player.manager.PlayerManager
 import java.io.File
 
@@ -689,6 +690,9 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         restoreAudioFocus = {}
       }
     }
+    // A focus change is one of the things that moves the route; put the
+    // earpiece back if it is still wanted.
+    EarpieceRouter.reassert()
   }
 
   private fun requestAudioFocus() {

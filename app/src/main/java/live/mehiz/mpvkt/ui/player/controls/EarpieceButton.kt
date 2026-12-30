@@ -1,73 +1,36 @@
 package live.mehiz.mpvkt.ui.player.controls
 
-import android.content.Context
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
-import android.os.Build
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Hearing
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import live.mehiz.mpvkt.ui.player.audio.EarpieceRouter
 import live.mehiz.mpvkt.ui.player.controls.components.ControlsButton
 
 /**
  * Sends playback to the earpiece and back.
  *
- * Android has no "play on the earpiece" switch for ordinary media playback, so
- * this puts the audio manager into communication mode and selects the earpiece
- * as the communication device (or, before Android 12, turns the speakerphone
- * off). Tapping again clears that and returns to the normal output.
+ * The route itself is owned by [EarpieceRouter], not by this button: the
+ * controls leave composition every time they auto-hide, and a route that lived
+ * here was dropped with them. The icon is tinted only while the earpiece route
+ * is actually in effect, so it cannot claim the earpiece while the sound comes
+ * out of the speaker.
  */
 @Composable
 fun EarpieceButton(modifier: Modifier = Modifier) {
   val context = LocalContext.current
-  val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-  var onEarpiece by remember { mutableStateOf(false) }
-
-  DisposableEffect(Unit) {
-    onDispose {
-      if (onEarpiece) routeToSpeaker(audioManager)
-    }
-  }
+  val enabled by EarpieceRouter.enabled.collectAsState()
+  val onEarpiece by EarpieceRouter.onEarpiece.collectAsState()
 
   ControlsButton(
     icon = Icons.Default.Hearing,
-    onClick = {
-      onEarpiece = !onEarpiece
-      if (onEarpiece) routeToEarpiece(audioManager) else routeToSpeaker(audioManager)
-    },
+    onClick = { EarpieceRouter.toggle(context) },
     modifier = modifier,
+    color = if (enabled && onEarpiece) MaterialTheme.colorScheme.primary else Color.White,
   )
-}
-
-private fun routeToEarpiece(audioManager: AudioManager) {
-  runCatching {
-    audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      audioManager.availableCommunicationDevices
-        .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
-        ?.let { audioManager.setCommunicationDevice(it) }
-    } else {
-      @Suppress("DEPRECATION")
-      audioManager.isSpeakerphoneOn = false
-    }
-  }
-}
-
-private fun routeToSpeaker(audioManager: AudioManager) {
-  runCatching {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-      audioManager.clearCommunicationDevice()
-    } else {
-      @Suppress("DEPRECATION")
-      audioManager.isSpeakerphoneOn = false
-    }
-    audioManager.mode = AudioManager.MODE_NORMAL
-  }
 }
