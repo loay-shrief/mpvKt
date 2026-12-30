@@ -125,6 +125,10 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   // Music plays with no surface at all: the video output is off and the file
   // loads straight away instead of waiting for a window.
   private var audioOnly = false
+  // The file that is actually loaded, for reloads that rebuild the renderer
+  // (an upscale mode change) even when the file was opened on its own rather
+  // than as part of a queue.
+  private var currentPath: String? = null
   // Music queue behaviour: shuffle walks a shuffled order of the queue, repeat
   // decides what happens at the end of a track.
   private var shuffle = false
@@ -213,6 +217,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         mpv.setOptionString("gpu-context", "android")
         mpv.setOptionString("scale", "ewa_lanczossharp")
         mpv.setPropertyString("vo", "gpu")
+        voInUse = "gpu"
         mpv.prop("glsl-shaders", shaders)
         reloadCurrentEntry()
       }
@@ -288,6 +293,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     queue = emptyList()
     queueIndex = 0
     val path = getPlayableUri(intent) ?: return
+    currentPath = path
     if (fileName.isNotBlank()) saveState()
     playIntent = intent
     playerManager.thumbnailer.sourceUri = intent.data ?: intent.getParcelableExtra(Intent.EXTRA_STREAM)
@@ -299,6 +305,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   /** Loads the entry the queue is currently on. */
   private fun playQueueEntry() {
     val path = queue.getOrNull(queueIndex) ?: return
+    currentPath = path
     if (fileName.isNotBlank()) saveState()
     playerManager.thumbnailer.sourceUri = path.toUri()
     if (hasSurface || audioOnly) mpv.command("loadfile", path) else pendingFile = path
@@ -320,8 +327,13 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
 
   /** Re-loads the entry the queue is on, so the renderer rebuilds with new options. */
   private fun reloadCurrentEntry() {
-    val path = queue.getOrNull(queueIndex) ?: return
+    val path = currentPath ?: queue.getOrNull(queueIndex) ?: return
+    val position = positionMs
     mpv.command("loadfile", path)
+    // Put the playhead back where it was a moment later, once the file is up.
+    if (position > 1000) {
+      mediaButtonHandler.postDelayed({ positionMs = position }, 800)
+    }
   }
 
   /** The next track, following shuffle and repeat. Null when there is none. */

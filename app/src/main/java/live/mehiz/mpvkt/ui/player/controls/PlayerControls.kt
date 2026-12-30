@@ -22,6 +22,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -502,104 +506,81 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
             onMoreLongClick = { onOpenPanel(Panels.VideoFilters) },
           )
         }
-        // Bottom right controls
-        val customButtonTitle by viewModel.primaryButtonTitle.collectAsState()
+        // One row for both bottom groups. They used to be two separately
+        // constrained children, and the left one took its width from where the
+        // right one happened to start - which left it with stale bounds until
+        // something forced a rebuild (leaving and reopening the video). A Row
+        // measures its children on every layout pass, so the buttons always sit
+        // where they are drawn.
         AnimatedVisibility(
           controlsShown && !areControlsLocked,
-          enter = if (!reduceMotion) {
-            slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
-              fadeIn(playerControlsEnterAnimationSpec())
-          } else {
-            fadeIn(playerControlsEnterAnimationSpec())
-          },
-          exit = if (!reduceMotion) {
-            slideOutHorizontally(playerControlsExitAnimationSpec()) { it } +
-              fadeOut(playerControlsExitAnimationSpec())
-          } else {
-            fadeOut(playerControlsExitAnimationSpec())
-          },
-          modifier = Modifier.constrainAs(bottomRightControls) {
-            bottom.linkTo(seekbar.top)
-            end.linkTo(seekbar.end)
-          },
-        ) {
-          val activity = LocalActivity.current!! as PlayerActivity
-          val pipBlockedMessage = stringResource(R.string.player_pip_unavailable)
-          BottomRightPlayerControls(
-            customButton = customButton,
-            customButtonTitle = customButtonTitle,
-            isPipAvailable = activity.isPipSupported,
-            onPipClick = {
-              // The system can refuse picture-in-picture outright, which used to
-              // look like a dead button. Say so instead.
-              val entered = runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                  activity.enterPictureInPictureMode(activity.createPipParams())
-                } else {
-                  @Suppress("DEPRECATION")
-                  activity.enterPictureInPictureMode()
-                  true
-                }
-              }.getOrDefault(false)
-              if (!entered) {
-                viewModel.playerUpdate.update { PlayerUpdates.ShowText(pipBlockedMessage) }
-              }
-            },
-            onCustomButtonClick = { customButton?.let(playerManager::runCustomButton) },
-            onCustomButtonLongClick = { customButton?.let { playerManager.runCustomButton(it, longPress = true) } },
-            onAspectClick = {
-              viewModel.changeVideoAspect(
-                when (aspectRatio) {
-                  VideoAspect.Fit -> VideoAspect.Stretch
-                  VideoAspect.Stretch -> VideoAspect.Crop
-                  VideoAspect.Crop -> VideoAspect.Fit
-                },
-              )
-            },
-          )
-        }
-        // Bottom left controls
-        AnimatedVisibility(
-          controlsShown && !areControlsLocked,
-          enter = if (!reduceMotion) {
-            slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } +
-              fadeIn(playerControlsEnterAnimationSpec())
-          } else {
-            fadeIn(playerControlsEnterAnimationSpec())
-          },
-          exit = if (!reduceMotion) {
-            slideOutHorizontally(playerControlsExitAnimationSpec()) { -it } +
-              fadeOut(playerControlsExitAnimationSpec())
-          } else {
-            fadeOut(playerControlsExitAnimationSpec())
-          },
-          // Wrapped to its own content on purpose. It used to take whatever
-          // width was left between the seekbar's start and the right group's
-          // start, and in portrait that is much narrower than in landscape -
-          // narrow enough that the later buttons were laid out past the row's
-          // own bounds and never received a tap.
+          enter = fadeIn(playerControlsEnterAnimationSpec()),
+          exit = fadeOut(playerControlsExitAnimationSpec()),
           modifier = Modifier.constrainAs(bottomLeftControls) {
             bottom.linkTo(seekbar.top)
             start.linkTo(seekbar.start)
+            end.linkTo(seekbar.end)
+            width = Dimension.fillToConstraints
           },
         ) {
-          val showChapterIndicator by playerPreferences.currentChaptersIndicator.collectAsState()
-          BottomLeftPlayerControls(
-            playbackSpeed = playbackSpeed,
-            showChapterIndicator = showChapterIndicator,
-            currentChapter = chapters.getOrNull(currentChapter),
-            onLockControls = viewModel::lockControls,
-            onCycleRotation = viewModel::cycleScreenRotations,
-            onPlaybackSpeedChange = {
-              playback.setSpeed(it)
-              if (playerManager.video.isAudio.value) {
-                playerPreferences.musicSpeed.set(it)
-              } else {
-                playback.setDefaultSpeed(it)
-              }
-            },
-            onOpenSheet = onOpenSheet,
-          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            val showChapterIndicator by playerPreferences.currentChaptersIndicator.collectAsState()
+            BottomLeftPlayerControls(
+              playbackSpeed = playbackSpeed,
+              showChapterIndicator = showChapterIndicator,
+              currentChapter = chapters.getOrNull(currentChapter),
+              onLockControls = viewModel::lockControls,
+              onCycleRotation = viewModel::cycleScreenRotations,
+              onPlaybackSpeedChange = {
+                playback.setSpeed(it)
+                if (playerManager.video.isAudio.value) {
+                  playerPreferences.musicSpeed.set(it)
+                } else {
+                  playback.setDefaultSpeed(it)
+                }
+              },
+              onOpenSheet = onOpenSheet,
+            )
+            Spacer(Modifier.weight(1f))
+            val customButtonTitle by viewModel.primaryButtonTitle.collectAsState()
+            val activity = LocalActivity.current!! as PlayerActivity
+            val pipBlockedMessage = stringResource(R.string.player_pip_unavailable)
+            BottomRightPlayerControls(
+              customButton = customButton,
+              customButtonTitle = customButtonTitle,
+              isPipAvailable = activity.isPipSupported,
+              onPipClick = {
+                // The system can refuse picture-in-picture outright, which used
+                // to look like a dead button. Say so instead.
+                val entered = runCatching {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    activity.enterPictureInPictureMode(activity.createPipParams())
+                  } else {
+                    @Suppress("DEPRECATION")
+                    activity.enterPictureInPictureMode()
+                    true
+                  }
+                }.getOrDefault(false)
+                if (!entered) {
+                  viewModel.playerUpdate.update { PlayerUpdates.ShowText(pipBlockedMessage) }
+                }
+              },
+              onCustomButtonClick = { customButton?.let(playerManager::runCustomButton) },
+              onCustomButtonLongClick = { customButton?.let { playerManager.runCustomButton(it, longPress = true) } },
+              onAspectClick = {
+                viewModel.changeVideoAspect(
+                  when (aspectRatio) {
+                    VideoAspect.Fit -> VideoAspect.Stretch
+                    VideoAspect.Stretch -> VideoAspect.Crop
+                    VideoAspect.Crop -> VideoAspect.Fit
+                  },
+                )
+              },
+            )
+          }
         }
       }
     }
