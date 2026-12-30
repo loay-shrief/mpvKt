@@ -125,6 +125,12 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   // Music plays with no surface at all: the video output is off and the file
   // loads straight away instead of waiting for a window.
   private var audioOnly = false
+  // Music queue behaviour: shuffle walks a shuffled order of the queue, repeat
+  // decides what happens at the end of a track.
+  private var shuffle = false
+  private var repeatMode = RepeatMode.Off
+  private var shuffleOrder: List<Int> = emptyList()
+  private var shufflePosition = 0
   private var hasSurface = false
   private var savedVid: String? = null
   private var voInUse = "gpu"
@@ -192,7 +198,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     // Music queue: when a track reaches its end, start the next one.
     mpv.propFlow<Boolean>("eof-reached")
       .onEach { reached ->
-        if (reached == true && queue.isNotEmpty() && queueIndex < queue.lastIndex) playQueueOffset(1)
+        if (reached == true) onTrackFinished()
       }
       .launchIn(scope)
   }
@@ -218,8 +224,8 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       ACTION_STOP -> stopPlayback(fromOutside = true)
       ACTION_SKIP_FORWARD -> seekBy(1)
       ACTION_SKIP_BACKWARD -> seekBy(-1)
-      ACTION_NEXT -> playQueueOffset(1)
-      ACTION_PREVIOUS -> playQueueOffset(-1)
+      ACTION_NEXT -> playNext()
+      ACTION_PREVIOUS -> playPrevious()
     }
     return START_NOT_STICKY
   }
@@ -290,6 +296,115 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     playQueueEntry()
   }
 
+  /** The next track, following shuffle and repeat. Null when there is none. */
+  private fun nextIndex(): Int? {
+    if (queue.isEmpty()) return null
+    if (shuffle) {
+      if (shuffleOrder.size != queue.size || shufflePosition !in shuffleOrder.indices) {
+        buildShuffleOrder(queueIndex)
+      }
+      val next = shufflePosition + 1
+      if (next in shuffleOrder.indices) return shuffleOrder[next]
+      if (repeatMode == RepeatMode.All) {
+        buildShuffleOrder(queueIndex)
+        return shuffleOrder.getOrNull(1) ?: shuffleOrder.firstOrNull()
+      }
+      return null
+    }
+    return when {
+      queueIndex < queue.lastIndex -> queueIndex + 1
+      repeatMode == RepeatMode.All -> 0
+      else -> null
+    }
+  }
+
+  /** The previous track, following shuffle and repeat. Null when there is none. */
+  private fun previousIndex(): Int? {
+    if (queue.isEmpty()) return null
+    if (shuffle) {
+      if (shuffleOrder.size != queue.size || shufflePosition !in shuffleOrder.indices) {
+        buildShuffleOrder(queueIndex)
+      }
+      val previous = shufflePosition - 1
+      if (previous in shuffleOrder.indices) return shuffleOrder[previous]
+      return if (repeatMode == RepeatMode.All) shuffleOrder.lastOrNull() else null
+    }
+    return when {
+      queueIndex > 0 -> queueIndex - 1
+      repeatMode == RepeatMode.All -> queue.lastIndex
+      else -> null
+    }
+  }
+
+  private fun buildShuffleOrder(current: Int) {
+    shuffleOrder = if (queue.isEmpty()) {
+      emptyList()
+    } else {
+      val others = (queue.indices - current).shuffled()
+      listOf(current) + others
+    }
+    shufflePosition = 0
+  }
+
+  private fun syncShufflePosition() {
+    val position = shuffleOrder.indexOf(queueIndex)
+    if (position >= 0) shufflePosition = position
+  }
+
+  private fun playNext() {
+    val target = nextIndex() ?: return
+    queueIndex = target
+    syncShufflePosition()
+    playQueueEntry()
+  }
+
+  private fun playPrevious() {
+    val target = previousIndex() ?: return
+    queueIndex = target
+    syncShufflePosition()
+    playQueueEntry()
+  }
+
+  /** What happens when a track reaches its end. */
+  private fun onTrackFinished() {
+    if (queue.isEmpty()) return
+    if (repeatMode == RepeatMode.One) {
+      mpv.command("seek", "0", "absolute")
+      paused = false
+      return
+    }
+    val target = nextIndex()
+    if (target == null) {
+      paused = true
+      return
+    }
+    queueIndex = target
+    syncShufflePosition()
+    playQueueEntry()
+  }
+
+  // Shuffle and repeat, driven from the now-playing screen.
+  val shuffleNow: Boolean get() = shuffle
+  val repeatNow: Int get() = repeatMode.ordinal
+
+  fun toggleShuffleNow() {
+    shuffle = !shuffle
+    if (shuffle) {
+      buildShuffleOrder(queueIndex)
+    } else {
+      shuffleOrder = emptyList()
+      shufflePosition = 0
+    }
+  }
+
+  fun cycleRepeatNow() {
+    repeatMode = when (repeatMode) {
+      RepeatMode.Off -> RepeatMode.All
+      RepeatMode.All -> RepeatMode.One
+      RepeatMode.One -> RepeatMode.Off
+    }
+  }
+
   fun stopPlayback(fromOutside: Boolean = false) {
     if (isStopping) return
     isStopping = true
@@ -350,9 +465,9 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     positionMs = positionMillis
   }
 
-  fun nextNow() = playQueueOffset(1)
+  fun nextNow() = playNext()
 
-  fun previousNow() = playQueueOffset(-1)
+  fun previousNow() = playPrevious()
 
   fun attachSurface(surface: Surface) {
     hasSurface = true
@@ -818,7 +933,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
 
   private fun skipToNext() {
     if (queue.isNotEmpty()) {
-      playQueueOffset(1)
+      playNext()
     } else {
       runGesture(gesturePreferences.mediaNextGesture.get(), 1, CustomKeyCodes.MediaNext)
     }
@@ -826,7 +941,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
 
   private fun skipToPrevious() {
     if (queue.isNotEmpty()) {
-      playQueueOffset(-1)
+      playPrevious()
     } else {
       runGesture(gesturePreferences.mediaPreviousGesture.get(), -1, CustomKeyCodes.MediaPrevious)
     }

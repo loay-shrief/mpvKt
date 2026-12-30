@@ -23,6 +23,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.RepeatOne
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
@@ -77,6 +80,8 @@ fun NowPlaying(
   var title by remember { mutableStateOf(service.titleNow) }
   var artist by remember { mutableStateOf(service.artistNow) }
   var queue by remember { mutableStateOf(service.queueUris) }
+  var shuffleOn by remember { mutableStateOf(service.shuffleNow) }
+  var repeatMode by remember { mutableIntStateOf(service.repeatNow) }
 
   LaunchedEffect(service) {
     while (true) {
@@ -87,6 +92,8 @@ fun NowPlaying(
       title = service.titleNow
       artist = service.artistNow
       queue = service.queueUris
+      shuffleOn = service.shuffleNow
+      repeatMode = service.repeatNow
       delay(500)
     }
   }
@@ -173,6 +180,17 @@ fun NowPlaying(
       horizontalArrangement = Arrangement.Center,
       verticalAlignment = Alignment.CenterVertically,
     ) {
+      IconButton(onClick = { service.toggleShuffleNow() }) {
+        Icon(
+          Icons.Default.Shuffle,
+          contentDescription = "Shuffle",
+          tint = if (shuffleOn) {
+            MaterialTheme.colorScheme.primary
+          } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          },
+        )
+      }
       IconButton(onClick = { service.previousNow() }) {
         Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", modifier = Modifier.size(40.dp))
       }
@@ -188,6 +206,17 @@ fun NowPlaying(
       }
       IconButton(onClick = { service.nextNow() }) {
         Icon(Icons.Default.SkipNext, contentDescription = "Next", modifier = Modifier.size(40.dp))
+      }
+      IconButton(onClick = { service.cycleRepeatNow() }) {
+        Icon(
+          if (repeatMode == 2) Icons.Default.RepeatOne else Icons.Default.Repeat,
+          contentDescription = "Repeat",
+          tint = if (repeatMode == 0) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          } else {
+            MaterialTheme.colorScheme.primary
+          },
+        )
       }
     }
 

@@ -63,6 +63,13 @@ enum class UpscaleMode(@StringRes val titleRes: Int) {
   Anime4K(R.string.player_sheets_upscale_anime4k),
 }
 
+/** What happens at the end of a track in a music queue. */
+enum class RepeatMode {
+  Off,
+  All,
+  One,
+}
+
 enum class Sheets {
   None,
   PlaybackSpeed,
