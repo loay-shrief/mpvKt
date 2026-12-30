@@ -58,6 +58,7 @@ fun TopRightPlayerControls(
       onClick = onAudioClick,
       onLongClick = onAudioLongClick,
     )
+    EarpieceButton()
     ControlsButton(
       Icons.Default.MoreVert,
       onClick = onMoreClick,
