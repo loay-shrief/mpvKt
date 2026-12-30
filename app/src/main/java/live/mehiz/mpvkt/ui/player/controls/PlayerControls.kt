@@ -735,6 +735,8 @@ private fun PlayerPanelsHost(viewModel: PlayerViewModel, onOpenPanel: (Panels) -
     upscale = video.upscale.collectAsState().value,
     onUpscaleChange = video::setUpscale,
     onEqualizerChange = video::setEqualizer,
+    vibrance = video.vibrance.collectAsState().value,
+    onVibranceChange = video::setVibrance,
     debandSettings = { debandSettings[it] ?: 0 },
     modifier = Modifier,
   )

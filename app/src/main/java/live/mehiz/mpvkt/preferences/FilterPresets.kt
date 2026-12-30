@@ -16,6 +16,7 @@ data class FilterPreset(
   val contrast: Int = 0,
   val gamma: Int = 0,
   val hue: Int = 0,
+  val vibrance: Int = 0,
 ) {
   fun filterValue(filter: VideoFilters): Int = when (filter) {
     VideoFilters.BRIGHTNESS -> brightness
@@ -61,6 +62,33 @@ object FilterPresets {
       saturation = -14,
       gamma = 12,
     ),
+    // His own base numbers with the saturation moved in three steps and the
+    // vibrance filter doing the colour work, so faces keep their own colour
+    // instead of going red.
+    FilterPreset(
+      name = "Vibrance 1",
+      brightness = -6,
+      contrast = 17,
+      gamma = 10,
+      saturation = 40,
+      vibrance = 55,
+    ),
+    FilterPreset(
+      name = "Vibrance 2",
+      brightness = -6,
+      contrast = 17,
+      gamma = 10,
+      saturation = 60,
+      vibrance = 55,
+    ),
+    FilterPreset(
+      name = "Vibrance 3",
+      brightness = -6,
+      contrast = 17,
+      gamma = 10,
+      saturation = 80,
+      vibrance = 55,
+    ),
     FilterPreset(
       name = "Soft",
       brightness = 8,
@@ -91,6 +119,7 @@ object FilterPresets {
           contrast = parts[3].toIntOrNull() ?: 0,
           gamma = parts[4].toIntOrNull() ?: 0,
           hue = parts[5].toIntOrNull() ?: 0,
+          vibrance = parts.getOrNull(6)?.toIntOrNull() ?: 0,
         )
       }
       .take(MAX_PRESETS)
@@ -107,6 +136,7 @@ object FilterPresets {
         preset.contrast.toString(),
         preset.gamma.toString(),
         preset.hue.toString(),
+        preset.vibrance.toString(),
       ).joinToString(FIELD_SEPARATOR)
     }
     .filter { it.isNotBlank() }
@@ -117,6 +147,7 @@ object FilterPresets {
   fun fromCurrent(
     name: String,
     filterValue: (VideoFilters) -> Int,
+    vibrance: Int,
   ): FilterPreset = FilterPreset(
     name = cleanName(name),
     brightness = filterValue(VideoFilters.BRIGHTNESS),
@@ -124,13 +155,17 @@ object FilterPresets {
     contrast = filterValue(VideoFilters.CONTRAST),
     gamma = filterValue(VideoFilters.GAMMA),
     hue = filterValue(VideoFilters.HUE),
+    vibrance = vibrance,
   )
 
   /** True when the live filter values are exactly [preset]'s. */
   fun matches(
     preset: FilterPreset,
     filterValue: (VideoFilters) -> Int,
-  ): Boolean = VideoFilters.entries.all { preset.filterValue(it) == filterValue(it) }
+    vibrance: Int,
+  ): Boolean =
+    VideoFilters.entries.all { preset.filterValue(it) == filterValue(it) } &&
+      preset.vibrance == vibrance
 
   /** Adds [preset], replacing a saved preset with the same name (that is "edit"). */
   fun upsert(existing: List<FilterPreset>, preset: FilterPreset): List<FilterPreset> {

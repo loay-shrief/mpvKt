@@ -41,6 +41,7 @@ class VideoSettings(
   val statisticsPage: StateFlow<Int> = advancedPreferences.enabledStatisticsPage.stateIn(scope)
   val aspect: StateFlow<VideoAspect> = playerPreferences.videoAspect.stateIn(scope)
   val upscale: StateFlow<UpscaleMode> = decoderPreferences.upscaleMode.stateIn(scope)
+  val vibrance: StateFlow<Int> = decoderPreferences.vibrance.stateIn(scope)
   // Audio-only files report no video format; the speed sheet keeps a separate
   // speed for those.
   val isAudio: StateFlow<Boolean> = mpv.propFlow<String>("video-format", "")
@@ -86,6 +87,21 @@ class VideoSettings(
   fun setEqualizer(gains: List<Float>) {
     decoderPreferences.equalizerGains.set(Equalizer.serialize(gains))
     mpv.prop("af", Equalizer.filterGraph(gains))
+  }
+
+  fun setVibrance(value: Int) {
+    decoderPreferences.vibrance.set(value)
+    applyVibrance(value)
+  }
+
+  /** Vibrance is a lavfi filter, not a property: it protects skin tones. */
+  private fun applyVibrance(value: Int) {
+    runCatching {
+      mpv.command("vf", "remove", "@vibrance")
+      if (value > 0) {
+        mpv.command("vf", "add", "@vibrance:lavfi=[vibrance=intensity=${value / 100f}]")
+      }
+    }
   }
 
   fun setUpscale(mode: UpscaleMode) {

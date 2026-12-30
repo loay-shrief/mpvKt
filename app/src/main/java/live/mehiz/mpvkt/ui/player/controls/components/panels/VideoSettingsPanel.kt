@@ -13,6 +13,8 @@ fun VideoSettingsPanel(
   // Filter settings
   isGpuNextEnabled: Boolean,
   filterValue: (VideoFilters) -> Int,
+  vibrance: Int,
+  onVibranceChange: (Int) -> Unit,
   onFilterReset: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -27,6 +29,8 @@ fun VideoSettingsPanel(
         isGpuNextEnabled = isGpuNextEnabled,
         filterValue = filterValue,
         onFilterValueChange = onVideoFilterChange,
+        vibrance = vibrance,
+        onVibranceChange = onVibranceChange,
         onReset = onFilterReset,
         modifier = cardModifier,
       )

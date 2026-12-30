@@ -407,6 +407,12 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       if (it.isNotEmpty()) mpv.setOptionString("af", it)
     }
 
+    decoderPreferences.vibrance.get().let { vibrance ->
+      if (vibrance > 0) {
+        mpv.command("vf", "add", "@vibrance:lavfi=[vibrance=intensity=${vibrance / 100f}]")
+      }
+    }
+
     val upscaleMode = decoderPreferences.upscaleMode.get()
     UpscaleShaders.shaderList(upscaleMode).let {
       if (it.isNotEmpty()) mpv.setOptionString("glsl-shaders", it)

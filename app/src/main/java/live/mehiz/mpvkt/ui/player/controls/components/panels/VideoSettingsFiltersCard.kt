@@ -32,6 +32,8 @@ fun VideoSettingsFiltersCard(
   isGpuNextEnabled: Boolean,
   filterValue: (VideoFilters) -> Int,
   onFilterValueChange: (VideoFilters, Int) -> Unit,
+  vibrance: Int,
+  onVibranceChange: (Int) -> Unit,
   onReset: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -68,6 +70,17 @@ fun VideoSettingsFiltersCard(
             min = -100,
           )
         }
+
+        // Not an mpv property like the five above: this one is a lavfi
+        // vibrance filter, which lifts dull colours and leaves skin alone.
+        SliderItem(
+          label = stringResource(R.string.player_sheets_filters_vibrance),
+          value = vibrance,
+          valueText = vibrance.toString(),
+          onChange = onVibranceChange,
+          max = 100,
+          min = 0,
+        )
 
         if (!isGpuNextEnabled) {
           FooterPreference(

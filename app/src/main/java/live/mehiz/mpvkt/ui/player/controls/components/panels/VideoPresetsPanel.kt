@@ -58,6 +58,8 @@ import me.zhanghai.compose.preference.ProvidePreferenceLocals
 fun VideoPresetsPanel(
   filterValue: (VideoFilters) -> Int,
   onFilterValueChange: (VideoFilters, Int) -> Unit,
+  vibrance: Int,
+  onVibranceChange: (Int) -> Unit,
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -70,6 +72,8 @@ fun VideoPresetsPanel(
     PresetsCard(
       filterValue = filterValue,
       onFilterValueChange = onFilterValueChange,
+      vibrance = vibrance,
+      onVibranceChange = onVibranceChange,
       modifier = cardModifier,
     )
   }
@@ -79,6 +83,8 @@ fun VideoPresetsPanel(
 private fun PresetsCard(
   filterValue: (VideoFilters) -> Int,
   onFilterValueChange: (VideoFilters, Int) -> Unit,
+  vibrance: Int,
+  onVibranceChange: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val decoderPreferences = App.graph.decoderPreferences
@@ -91,6 +97,7 @@ private fun PresetsCard(
     VideoFilters.entries.forEach { filter ->
       onFilterValueChange(filter, preset.filterValue(filter))
     }
+    onVibranceChange(preset.vibrance)
   }
 
   ExpandableCard(
@@ -117,14 +124,14 @@ private fun PresetsCard(
           items(FilterPresets.builtIn, key = { "builtin_${it.name}" }) { preset ->
             PresetChip(
               name = preset.name,
-              selected = FilterPresets.matches(preset, filterValue),
+              selected = FilterPresets.matches(preset, filterValue, vibrance),
               onClick = { apply(preset) },
             )
           }
           items(customPresets, key = { "custom_${it.name}" }) { preset ->
             PresetChip(
               name = preset.name,
-              selected = FilterPresets.matches(preset, filterValue),
+              selected = FilterPresets.matches(preset, filterValue, vibrance),
               onClick = { apply(preset) },
               onDelete = { presetToDelete = preset },
             )
@@ -156,7 +163,7 @@ private fun PresetsCard(
         TextButton(
           enabled = presetName.isNotBlank(),
           onClick = {
-            val preset = FilterPresets.fromCurrent(presetName, filterValue)
+            val preset = FilterPresets.fromCurrent(presetName, filterValue, vibrance)
             if (preset.name.isNotBlank()) {
               decoderPreferences.filterPresets.set(
                 FilterPresets.serialize(FilterPresets.upsert(customPresets, preset)),

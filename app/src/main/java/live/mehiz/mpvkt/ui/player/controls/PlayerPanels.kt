@@ -94,6 +94,9 @@ fun PlayerPanels(
   onUpscaleChange: (UpscaleMode) -> Unit,
   // Equalizer panel state
   onEqualizerChange: (List<Float>) -> Unit,
+  // Vibrance, part of the filters card and of a preset
+  vibrance: Int,
+  onVibranceChange: (Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   AnimatedContent(
@@ -177,6 +180,8 @@ fun PlayerPanels(
           onVideoFilterChange = onVideoFilterChange,
           isGpuNextEnabled = isGpuNextEnabled,
           filterValue = filterValue,
+          vibrance = vibrance,
+          onVibranceChange = onVibranceChange,
           onFilterReset = onFilterReset,
         )
       }
@@ -200,6 +205,8 @@ fun PlayerPanels(
         VideoPresetsPanel(
           filterValue = filterValue,
           onFilterValueChange = onVideoFilterChange,
+          vibrance = vibrance,
+          onVibranceChange = onVibranceChange,
           onDismissRequest = onDismissRequest,
         )
       }
