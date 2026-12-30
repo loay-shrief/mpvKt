@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -44,6 +45,7 @@ import `is`.xyz.mpv.Utils.PROTOCOLS
 import kotlinx.serialization.Serializable
 import live.mehiz.mpvkt.R
 import live.mehiz.mpvkt.presentation.Screen
+import live.mehiz.mpvkt.ui.music.MusicScreen
 import live.mehiz.mpvkt.ui.player.PlayerActivity
 import live.mehiz.mpvkt.ui.preferences.PreferencesScreen
 import live.mehiz.mpvkt.ui.theme.spacing
@@ -61,6 +63,9 @@ object HomeScreen : Screen {
         TopAppBar(
           title = { Text(text = stringResource(id = R.string.app_name)) },
           actions = {
+            IconButton(onClick = { backstack.add(MusicScreen) }) {
+              Icon(Icons.Default.LibraryMusic, null)
+            }
             IconButton(onClick = { backstack.add(PreferencesScreen) }) {
               Icon(Icons.Default.Settings, null)
             }

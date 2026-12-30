@@ -16,6 +16,11 @@
     <string name="home_invalid_protocol">Invalid protocol</string>
 
     <string name="pref_preferences">Preferences</string>
+    <string name="music_title">Music</string>
+    <string name="music_permission_explained">mpvKt needs access to your audio files to list them. Nothing leaves your device.</string>
+    <string name="music_grant_permission">Allow access</string>
+    <string name="music_empty">No music found on this device yet.</string>
+    <string name="music_track_count">%d tracks</string>
 
     <string name="pref_appearance_title">Appearance</string>
     <string name="pref_appearance_summary">Dark mode, Material You</string>
