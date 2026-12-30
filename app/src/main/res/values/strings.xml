@@ -17,6 +17,8 @@
 
     <string name="pref_preferences">Preferences</string>
     <string name="music_title">Music</string>
+    <string name="nav_video">Video</string>
+    <string name="nav_music">Music</string>
     <string name="music_permission_explained">mpvKt needs access to your audio files to list them. Nothing leaves your device.</string>
     <string name="music_grant_permission">Allow access</string>
     <string name="music_empty">No music found on this device yet.</string>

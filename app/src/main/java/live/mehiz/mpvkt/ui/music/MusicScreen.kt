@@ -57,6 +57,7 @@ import live.mehiz.mpvkt.preferences.PlaylistTrack
 import live.mehiz.mpvkt.preferences.Playlists
 import live.mehiz.mpvkt.preferences.preference.collectAsState
 import live.mehiz.mpvkt.presentation.Screen
+import live.mehiz.mpvkt.ui.home.HomeScreen
 import live.mehiz.mpvkt.ui.player.MediaPlaybackService
 import live.mehiz.mpvkt.ui.player.PlayerActivity
 import live.mehiz.mpvkt.ui.utils.LocalBackStack
@@ -133,7 +134,12 @@ object MusicScreen : Screen {
                 when {
                   openedFolder != null -> openedFolder = null
                   openedPlaylistName != null -> openedPlaylistName = null
-                  else -> backstack.removeLastOrNull()
+                  // At the music root the arrow goes back to the video side
+                  // rather than closing the app, since music is a tab now.
+                  else -> {
+                    backstack.removeLastOrNull()
+                    if (backstack.isEmpty()) backstack.add(HomeScreen)
+                  }
                 }
               },
             ) {
