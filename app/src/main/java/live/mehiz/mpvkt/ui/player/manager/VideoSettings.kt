@@ -6,6 +6,7 @@ import `is`.xyz.mpv.propFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import live.mehiz.mpvkt.data.UpscaleShaders
+import live.mehiz.mpvkt.preferences.Equalizer
 import live.mehiz.mpvkt.preferences.AdvancedPreferences
 import live.mehiz.mpvkt.preferences.DecoderPreferences
 import live.mehiz.mpvkt.preferences.PlayerPreferences
@@ -80,6 +81,11 @@ class VideoSettings(
   fun setDebandSetting(setting: DebandSettings, value: Int) {
     setting.preference(decoderPreferences).set(value)
     mpv.prop(setting.mpvProperty, value)
+  }
+
+  fun setEqualizer(gains: List<Float>) {
+    decoderPreferences.equalizerGains.set(Equalizer.serialize(gains))
+    mpv.prop("af", Equalizer.filterGraph(gains))
   }
 
   fun setUpscale(mode: UpscaleMode) {

@@ -23,6 +23,7 @@ import live.mehiz.mpvkt.ui.player.Panels
 import live.mehiz.mpvkt.ui.player.UpscaleMode
 import live.mehiz.mpvkt.ui.player.VideoFilters
 import live.mehiz.mpvkt.ui.player.controls.components.panels.AudioDelayPanel
+import live.mehiz.mpvkt.ui.player.controls.components.panels.EqualizerPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubColorType
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubtitleDelayPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubtitleSettingsPanel
@@ -91,6 +92,8 @@ fun PlayerPanels(
   // Upscale panel state
   upscale: UpscaleMode,
   onUpscaleChange: (UpscaleMode) -> Unit,
+  // Equalizer panel state
+  onEqualizerChange: (List<Float>) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   AnimatedContent(
@@ -182,6 +185,13 @@ fun PlayerPanels(
         UpscalePanel(
           mode = upscale,
           onModeChange = onUpscaleChange,
+          onDismissRequest = onDismissRequest,
+        )
+      }
+
+      Panels.Equalizer -> {
+        EqualizerPanel(
+          onGainsChange = onEqualizerChange,
           onDismissRequest = onDismissRequest,
         )
       }

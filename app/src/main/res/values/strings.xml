@@ -248,6 +248,8 @@
     <string name="player_sheets_filters_hue">Hue</string>
     <string name="player_sheets_filters_warning">Some filters may not work on your current video driver</string>
     <string name="player_sheets_presets_title">Presets</string>
+    <string name="player_sheets_equalizer_title">Equalizer</string>
+    <string name="player_sheets_equalizer_summary">Bands are in dB. The equalizer works on video and music alike; Flat turns it off.</string>
     <string name="player_sheets_upscale_title">Upscale</string>
     <string name="player_sheets_upscale_off">Off</string>
     <string name="player_sheets_upscale_fsr">FSR</string>

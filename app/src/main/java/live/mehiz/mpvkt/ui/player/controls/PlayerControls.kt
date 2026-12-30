@@ -734,6 +734,7 @@ private fun PlayerPanelsHost(viewModel: PlayerViewModel, onOpenPanel: (Panels) -
     filterValue = { filterValues[it] ?: 0 },
     upscale = video.upscale.collectAsState().value,
     onUpscaleChange = video::setUpscale,
+    onEqualizerChange = video::setEqualizer,
     debandSettings = { debandSettings[it] ?: 0 },
     modifier = Modifier,
   )

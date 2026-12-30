@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.HeadsetOff
 import androidx.compose.material.icons.filled.KeyboardAlt
+import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
@@ -79,6 +80,7 @@ fun MoreSheet(
   onEnterFiltersPanel: () -> Unit,
   onEnterPresetsPanel: () -> Unit,
   onEnterUpscalePanel: () -> Unit,
+  onEnterEqualizerPanel: () -> Unit,
   customButtons: ImmutableList<CustomButtonEntity>,
   modifier: Modifier = Modifier,
 ) {
@@ -160,6 +162,15 @@ fun MoreSheet(
             ) {
               Icon(imageVector = Icons.Default.Star, contentDescription = null)
               Text(text = stringResource(id = R.string.player_sheets_upscale_title))
+            }
+          }
+          TextButton(onClick = onEnterEqualizerPanel) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+            ) {
+              Icon(imageVector = Icons.Default.Equalizer, contentDescription = null)
+              Text(text = stringResource(id = R.string.player_sheets_equalizer_title))
             }
           }
           TextButton(onClick = onEnterPresetsPanel) {

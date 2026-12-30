@@ -136,6 +136,7 @@ fun PlayerSheets(
         onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
         onEnterPresetsPanel = { onOpenPanel(Panels.VideoPresets) },
         onEnterUpscalePanel = { onOpenPanel(Panels.Upscale) },
+        onEnterEqualizerPanel = { onOpenPanel(Panels.Equalizer) },
         customButtons = buttons,
       )
     }

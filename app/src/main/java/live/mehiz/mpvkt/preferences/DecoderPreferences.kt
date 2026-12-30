@@ -35,6 +35,9 @@ class DecoderPreferences(preferenceStore: PreferenceStore) {
   // export carries them with the rest of the app's settings.
   val musicPlaylists = preferenceStore.getString("music_playlists", "")
 
+  // Ten equalizer gains in dB, serialized by Equalizer.
+  val equalizerGains = preferenceStore.getString("equalizer_gains", "")
+
   // Off, FSR or Anime4K: which bundled upscaling shaders the player applies.
   val upscaleMode = preferenceStore.getEnum("upscale_mode", UpscaleMode.Off)
 }

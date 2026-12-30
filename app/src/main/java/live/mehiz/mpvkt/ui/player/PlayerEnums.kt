@@ -81,6 +81,7 @@ enum class Panels {
   VideoFilters,
   VideoPresets,
   Upscale,
+  Equalizer,
 }
 
 sealed class PlayerUpdates {
