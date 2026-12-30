@@ -53,7 +53,6 @@ import kotlinx.coroutines.launch
 import live.mehiz.mpvkt.App
 import live.mehiz.mpvkt.R
 import live.mehiz.mpvkt.database.entities.CustomButtonEntity
-import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.preferences.ColourFilters
 import live.mehiz.mpvkt.preferences.Equalizer
 import live.mehiz.mpvkt.database.entities.PlaybackStateEntity
@@ -565,24 +564,13 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       decoderPreferences.vibrance.get(),
       decoderPreferences.skin.get(),
       decoderPreferences.saturationFilter.get(),
+      sharpen = when (decoderPreferences.upscaleMode.get()) {
+        UpscaleMode.Off -> 0f
+        UpscaleMode.Fsr -> 1.0f
+        UpscaleMode.Anime4K -> 1.8f
+      },
     ).let { graph ->
       if (graph.isNotEmpty()) mpv.command("vf", "add", "@colour:lavfi=[$graph]")
-    }
-
-    val upscaleMode = decoderPreferences.upscaleMode.get()
-    UpscaleShaders.shaderList(upscaleMode).let {
-      if (it.isNotEmpty()) mpv.setOptionString("glsl-shaders", it)
-    }
-    if (upscaleMode != UpscaleMode.Off) {
-      mpv.setOptionString("scale", "ewa_lanczossharp")
-      mpv.setOptionString("scale-antiring", "0.8")
-      mpv.setOptionString("dscale", "ewa_lanczos")
-      val amount = if (upscaleMode == UpscaleMode.Anime4K) "1.6" else "1.0"
-      mpv.command(
-        "vf",
-        "add",
-        "@upscale:lavfi=[unsharp=luma_msize_x=5:luma_msize_y=5:luma_amount=$amount]",
-      )
     }
 
     when (decoderPreferences.debanding.get()) {

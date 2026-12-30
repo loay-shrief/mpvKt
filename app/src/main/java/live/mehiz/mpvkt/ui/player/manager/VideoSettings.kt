@@ -5,7 +5,6 @@ import `is`.xyz.mpv.prop
 import `is`.xyz.mpv.propFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.preferences.ColourFilters
 import live.mehiz.mpvkt.preferences.Equalizer
 import live.mehiz.mpvkt.preferences.AdvancedPreferences
@@ -101,22 +100,32 @@ class VideoSettings(
     applyColour()
   }
 
-  /** Re-applies the colour chain from the current vibrance, skin and saturation. */
+  /** Re-applies the one video chain from the current vibrance, skin, saturation and upscale mode. */
   fun applyColour() {
     applyColour(
       vibrance = decoderPreferences.vibrance.get(),
       skin = decoderPreferences.skin.get(),
       saturation = decoderPreferences.saturationFilter.get(),
+      sharpen = sharpenAmount(decoderPreferences.upscaleMode.get()),
     )
   }
 
+  /** How hard the upscale mode sharpens; 0 when it is off. */
+  fun sharpenAmount(mode: UpscaleMode): Float = when (mode) {
+    UpscaleMode.Off -> 0f
+    UpscaleMode.Fsr -> 1.0f
+    UpscaleMode.Anime4K -> 1.8f
+  }
+
   /**
-   * Vibrance and skin protection are one lavfi chain, not properties, so they
-   * are applied and replaced together.
+   * One lavfi chain holds vibrance, the skin correction and the sharpening
+   * stage, applied and replaced together. Upscale used to have its own option
+   * plumbing (glsl-shaders, scale, scale-antiring, dscale) and none of it
+   * reached the picture on this renderer, while this chain demonstrably does.
    */
-  fun applyColour(vibrance: Int, skin: Int, saturation: Int) {
+  fun applyColour(vibrance: Int, skin: Int, saturation: Int, sharpen: Float) {
     mpv.command("vf", "remove", "@colour")
-    val graph = ColourFilters.graph(vibrance, skin, saturation)
+    val graph = ColourFilters.graph(vibrance, skin, saturation, sharpen)
     if (graph.isNotEmpty()) {
       mpv.command("vf", "add", "@colour:lavfi=[$graph]")
     }
@@ -124,36 +133,7 @@ class VideoSettings(
 
   fun setUpscale(mode: UpscaleMode) {
     decoderPreferences.upscaleMode.set(mode)
-    applyUpscale(mode)
-  }
-
-  /**
-   * Upscaling is applied two ways on purpose. The scaler options are mpv's own
-   * and always take effect; the shader chain is set on top of them, so a mode
-   * that is selected always sharpens the picture even on a renderer that
-   * ignores custom shaders.
-   */
-  private fun applyUpscale(mode: UpscaleMode) {
-    val shaders = UpscaleShaders.shaderList(mode)
-    val sharp = mode != UpscaleMode.Off
-    // The scaler only shows when the video is actually being scaled up, which
-    // at his resolutions it often is not, so every mode also runs a sharpening
-    // stage that is visible at any size. That is what makes the switch
-    // demonstrably do something.
-    mpv.command("vf", "remove", "@upscale")
-    if (sharp) {
-      val amount = if (mode == UpscaleMode.Anime4K) "1.6" else "1.0"
-      mpv.command(
-        "vf",
-        "add",
-        "@upscale:lavfi=[unsharp=luma_msize_x=5:luma_msize_y=5:luma_amount=$amount]",
-      )
-    }
-    mpv.setOptionString("glsl-shaders", shaders)
-    mpv.prop("glsl-shaders", shaders)
-    mpv.setPropertyString("scale", if (sharp) "ewa_lanczossharp" else "lanczos")
-    mpv.setPropertyString("scale-antiring", if (sharp) "0.8" else "0")
-    mpv.setPropertyString("dscale", if (sharp) "ewa_lanczos" else "mitchell")
+    applyColour()
   }
 
   fun setFilter(filter: VideoFilters, value: Int) {

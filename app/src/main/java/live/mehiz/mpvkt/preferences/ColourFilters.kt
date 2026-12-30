@@ -20,7 +20,7 @@ package live.mehiz.mpvkt.preferences
  * vibrance, selectivecolor, colorbalance.
  */
 object ColourFilters {
-  fun graph(vibrance: Int, skin: Int, saturation: Int): String {
+  fun graph(vibrance: Int, skin: Int, saturation: Int, sharpen: Float = 0f): String {
     val parts = mutableListOf<String>()
     if (vibrance > 0) {
       parts += "vibrance=intensity=${dec(vibrance / 100f)}"
@@ -37,6 +37,12 @@ object ColourFilters {
         // No saturation boost to undo: just take a little red out of the skin.
         parts += "selectivecolor=reds=${dec(0.35f * strength)} 0 0 0"
       }
+    }
+    // The sharpening stage for Upscale lives in this same chain on purpose:
+    // this is the filter path that is proven to reach the picture, so a mode
+    // cannot silently do nothing.
+    if (sharpen > 0f) {
+      parts += "unsharp=luma_msize_x=5:luma_msize_y=5:luma_amount=${dec(sharpen)}"
     }
     return parts.joinToString(",")
   }
