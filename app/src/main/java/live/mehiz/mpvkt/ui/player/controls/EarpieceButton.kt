@@ -51,7 +51,7 @@ private fun routeToEarpiece(audioManager: AudioManager) {
     audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
       audioManager.availableCommunicationDevices
-        .firstOrNull { it.type == AudioDeviceInfo.TYPE_EARPIECE }
+        .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
         ?.let { audioManager.setCommunicationDevice(it) }
     } else {
       @Suppress("DEPRECATION")
