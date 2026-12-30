@@ -16,6 +16,7 @@ data class AudioTrack(
   val title: String,
   val artist: String?,
   val album: String?,
+  val albumId: Long,
   val durationMs: Long,
 )
 
@@ -42,6 +43,7 @@ object AudioLibrary {
       MediaStore.Audio.Media.ALBUM,
       MediaStore.Audio.Media.DURATION,
       MediaStore.Audio.Media.DATA,
+      MediaStore.Audio.Media.ALBUM_ID,
     )
     val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
     val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
@@ -59,6 +61,7 @@ object AudioLibrary {
         val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
         val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
         val dataColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+        val albumIdColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
         while (cursor.moveToNext()) {
           val id = cursor.getLong(idColumn)
           val data = cursor.getString(dataColumn) ?: continue
@@ -76,6 +79,7 @@ object AudioLibrary {
             title = title,
             artist = cursor.getString(artistColumn),
             album = cursor.getString(albumColumn),
+            albumId = cursor.getLong(albumIdColumn),
             durationMs = cursor.getLong(durationColumn),
           )
         }

@@ -1,10 +1,13 @@
 package live.mehiz.mpvkt.ui.music
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.IBinder
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -33,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -96,6 +100,38 @@ object MusicScreen : Screen {
     val storedPlaylists by decoderPreferences.musicPlaylists.collectAsState()
     val playlists = remember(storedPlaylists) { Playlists.parse(storedPlaylists) }
 
+    // The playback service is what actually plays audio now, with no surface
+    // and no video activity, so the music screen binds to it and drives it.
+    var service by remember { mutableStateOf<MediaPlaybackService?>(null) }
+    var showNowPlaying by remember { mutableStateOf(false) }
+    var playingTracks by remember { mutableStateOf<List<AudioTrack>>(emptyList()) }
+
+    DisposableEffect(Unit) {
+      val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+          service = (binder as? MediaPlaybackService.MediaPlaybackBinder)?.service
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+          service = null
+        }
+      }
+      val intent = Intent(context, MediaPlaybackService::class.java)
+      context.startService(intent)
+      runCatching { context.bindService(intent, connection, Context.BIND_AUTO_CREATE) }
+      onDispose {
+        runCatching { context.unbindService(connection) }
+        service = null
+      }
+    }
+
+    fun startPlayback(tracks: List<AudioTrack>, index: Int) {
+      val player = service ?: return
+      playingTracks = tracks
+      player.playQueueNow(tracks.map { it.uri }, index)
+      showNowPlaying = true
+    }
+
     var folders by remember { mutableStateOf<List<AudioFolder>?>(null) }
     var openedFolder by remember { mutableStateOf<AudioFolder?>(null) }
     var openedPlaylistName by remember { mutableStateOf<String?>(null) }
@@ -132,6 +168,7 @@ object MusicScreen : Screen {
             IconButton(
               onClick = {
                 when {
+                  showNowPlaying -> showNowPlaying = false
                   openedFolder != null -> openedFolder = null
                   openedPlaylistName != null -> openedPlaylistName = null
                   // At the music root the arrow goes back to the video side
@@ -155,6 +192,12 @@ object MusicScreen : Screen {
           .padding(padding),
       ) {
         when {
+          showNowPlaying && service != null -> NowPlaying(
+            service = service!!,
+            tracks = playingTracks,
+            modifier = Modifier.fillMaxSize(),
+          )
+
           !hasPermission -> {
             Column(Modifier.padding(16.dp)) {
               Text(text = stringResource(R.string.music_permission_explained))
@@ -183,9 +226,7 @@ object MusicScreen : Screen {
                   modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(
-                      onClick = {
-                        playQueue(context, folder.tracks.map { it.uri }, folder.tracks.indexOf(track))
-                      },
+                      onClick = { startPlayback(folder.tracks, folder.tracks.indexOf(track)) },
                       onLongClick = { trackToAdd = track },
                     ),
                 )
@@ -208,11 +249,13 @@ object MusicScreen : Screen {
                       .fillMaxWidth()
                       .combinedClickable(
                         onClick = {
-                          playQueue(
-                            context,
-                            playlist.tracks.map { it.uri },
-                            playlist.tracks.indexOf(track),
-                          )
+                          val player = service
+                          if (player != null) {
+                            val uris = playlist.tracks.map { it.uri }
+                            playingTracks = emptyList()
+                            player.playQueueNow(uris, playlist.tracks.indexOf(track))
+                            showNowPlaying = true
+                          }
                         },
                         onLongClick = { trackToRemove = playlist to track },
                       ),

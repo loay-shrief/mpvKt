@@ -122,6 +122,9 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   // single-file playback, where nothing changes from before.
   private var queue: List<String> = emptyList()
   private var queueIndex = 0
+  // Music plays with no surface at all: the video output is off and the file
+  // loads straight away instead of waiting for a window.
+  private var audioOnly = false
   private var hasSurface = false
   private var savedVid: String? = null
   private var voInUse = "gpu"
@@ -260,7 +263,7 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     if (fileName.isNotBlank()) saveState()
     playIntent = intent
     playerManager.thumbnailer.sourceUri = intent.data ?: intent.getParcelableExtra(Intent.EXTRA_STREAM)
-    if (hasSurface) mpv.command("loadfile", path) else pendingFile = path
+    if (hasSurface || audioOnly) mpv.command("loadfile", path) else pendingFile = path
     requestAudioFocus()
     mediaSession.isActive = true
   }
@@ -270,9 +273,12 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     val path = queue.getOrNull(queueIndex) ?: return
     if (fileName.isNotBlank()) saveState()
     playerManager.thumbnailer.sourceUri = path.toUri()
-    if (hasSurface) mpv.command("loadfile", path) else pendingFile = path
+    if (hasSurface || audioOnly) mpv.command("loadfile", path) else pendingFile = path
     requestAudioFocus()
     mediaSession.isActive = true
+    // Music has no activity in front of it, so the notification is what keeps
+    // it alive and gives it next/previous.
+    if (audioOnly) enterBackground()
   }
 
   /** Moves the queue by [offset] and plays the entry it lands on, if any. */
@@ -315,6 +321,38 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   private fun seekBy(direction: Int) {
     positionMs += direction * gesturePreferences.doubleTapToSeekDuration.get() * 1000L
   }
+
+  // Music UI: the now-playing screen binds to the service and drives it through
+  // these, so audio playback does not need the video activity at all.
+  fun playQueueNow(uris: List<String>, index: Int) {
+    if (uris.isEmpty()) return
+    audioOnly = true
+    queue = uris
+    queueIndex = index.coerceIn(0, uris.lastIndex)
+    mpv.setPropertyString("vo", "null")
+    mpv.setPropertyString("force-window", "no")
+    playQueueEntry()
+  }
+
+  val queueUris: List<String> get() = queue
+  val queueIndexNow: Int get() = queueIndex
+  val pausedNow: Boolean get() = paused
+  val positionNowMs: Long get() = positionMs
+  val durationNowMs: Long get() = durationMs
+  val titleNow: String? get() = mediaTitle
+  val artistNow: String? get() = mediaArtist
+
+  fun togglePauseNow() {
+    paused = !paused
+  }
+
+  fun seekToNow(positionMillis: Long) {
+    positionMs = positionMillis
+  }
+
+  fun nextNow() = playQueueOffset(1)
+
+  fun previousNow() = playQueueOffset(-1)
 
   fun attachSurface(surface: Surface) {
     hasSurface = true
