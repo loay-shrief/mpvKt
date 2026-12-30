@@ -27,8 +27,11 @@ android {
     applicationId = "live.mehiz.mpvkt"
     minSdk = 24
     targetSdk = 36
-    versionCode = 12
-    versionName = "0.1.6"
+    // Personal slim build: every build gets its own visible version so the
+    // installed copy can be told apart. Bump both numbers in the commit that
+    // triggers the build (slim.1, slim.2, ...).
+    versionCode = 13
+    versionName = "0.1.6-slim.1"
 
     vectorDrawables {
       useSupportLibrary = true
