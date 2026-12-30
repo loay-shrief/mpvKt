@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
         SystemBarStyle.auto(
           lightScrim = Color.White.toArgb(),
           darkScrim = Color.White.toArgb(),
-        ) { dark == DarkMode.Dark || (dark == DarkMode.System && isSystemInDarkTheme) },
+        ) { true },
       )
       MpvKtTheme { Surface { Navigator() } }
     }

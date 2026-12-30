@@ -19,6 +19,9 @@ plugins {
 android {
   namespace = "live.mehiz.mpvkt"
   compileSdk = 37
+  // NDK is not used to compile anything here; AGP only needs its llvm-strip
+  // so the bundled mpv/ffmpeg .so files ship stripped.
+  ndkVersion = "27.0.12077973"
 
   defaultConfig {
     applicationId = "live.mehiz.mpvkt"
@@ -46,7 +49,7 @@ android {
   buildTypes {
     named("release") {
       isMinifyEnabled = true
-      isShrinkResources = false
+      isShrinkResources = true
       proguardFiles(
         getDefaultProguardFile("proguard-android-optimize.txt"),
         "proguard-rules.pro",

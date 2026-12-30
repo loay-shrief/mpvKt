@@ -99,7 +99,8 @@ private val darkScheme = darkColorScheme(
 fun MpvKtTheme(content: @Composable () -> Unit) {
   val preferences = App.graph.appearancePreferences
   val darkMode by preferences.darkMode.collectAsState()
-  val darkTheme = isSystemInDarkTheme()
+  // Black-only build: the light theme was removed, so the app always renders dark.
+  val darkTheme = true
   val dynamicColor by preferences.materialYou.collectAsState()
   val context = LocalContext.current
 
