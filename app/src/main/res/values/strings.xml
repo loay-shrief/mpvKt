@@ -221,6 +221,11 @@
     <string name="player_sheets_filters_Saturation">Saturation</string>
     <string name="player_sheets_filters_hue">Hue</string>
     <string name="player_sheets_filters_warning">Some filters may not work on your current video driver</string>
+    <string name="player_sheets_presets_title">Presets</string>
+    <string name="player_sheets_presets_save">Save current settings as a preset</string>
+    <string name="player_sheets_presets_name">Preset name</string>
+    <string name="player_sheets_presets_delete">Delete preset</string>
+    <string name="player_sheets_presets_delete_confirm">Delete the preset \"%s\"?</string>
 
     <string name="player_sheets_speed_slider_label">Speed</string>
     <string name="player_sheets_speed_make_default">Make default speed</string>

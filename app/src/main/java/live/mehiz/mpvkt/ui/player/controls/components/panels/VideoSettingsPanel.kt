@@ -27,7 +27,7 @@ fun VideoSettingsPanel(
   MultiCardPanel(
     onDismissRequest = onDismissRequest,
     titleRes = R.string.player_sheets_video_settings_title,
-    cardCount = 2,
+    cardCount = 3,
     modifier = modifier,
   ) { index, cardModifier ->
     when (index) {
@@ -45,6 +45,16 @@ fun VideoSettingsPanel(
         filterValue = filterValue,
         onFilterValueChange = onVideoFilterChange,
         onReset = onFilterReset,
+        modifier = cardModifier,
+      )
+
+      2 -> VideoSettingsPresetsCard(
+        filterValue = filterValue,
+        onFilterValueChange = onVideoFilterChange,
+        deband = deband,
+        onDebandChange = onDebandChange,
+        debandSettings = debandSettings,
+        onDebandSettingsChange = onDebandSettingsChange,
         modifier = cardModifier,
       )
 

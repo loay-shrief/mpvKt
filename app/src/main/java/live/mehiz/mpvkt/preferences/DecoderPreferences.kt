@@ -25,4 +25,8 @@ class DecoderPreferences(preferenceStore: PreferenceStore) {
   val gammaFilter = preferenceStore.getInt("filter_gamma")
   val contrastFilter = preferenceStore.getInt("filter_contrast")
   val hueFilter = preferenceStore.getInt("filter_hue")
+
+  // Video filter presets, serialized by FilterPresets. Lives here so the
+  // settings export carries them with the rest of the video settings.
+  val filterPresets = preferenceStore.getString("filter_presets", "")
 }
