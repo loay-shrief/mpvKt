@@ -20,12 +20,14 @@ import live.mehiz.mpvkt.preferences.SubtitleJustification
 import live.mehiz.mpvkt.ui.player.DebandSettings
 import live.mehiz.mpvkt.ui.player.Debanding
 import live.mehiz.mpvkt.ui.player.Panels
+import live.mehiz.mpvkt.ui.player.UpscaleMode
 import live.mehiz.mpvkt.ui.player.VideoFilters
 import live.mehiz.mpvkt.ui.player.controls.components.panels.AudioDelayPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubColorType
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubtitleDelayPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubtitleSettingsPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.SubtitlesBorderStyle
+import live.mehiz.mpvkt.ui.player.controls.components.panels.UpscalePanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.VideoPresetsPanel
 import live.mehiz.mpvkt.ui.player.controls.components.panels.VideoSettingsPanel
 
@@ -86,6 +88,9 @@ fun PlayerPanels(
   isGpuNextEnabled: Boolean,
   filterValue: (VideoFilters) -> Int,
   onFilterReset: () -> Unit,
+  // Upscale panel state
+  upscale: UpscaleMode,
+  onUpscaleChange: (UpscaleMode) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   AnimatedContent(
@@ -170,6 +175,14 @@ fun PlayerPanels(
           isGpuNextEnabled = isGpuNextEnabled,
           filterValue = filterValue,
           onFilterReset = onFilterReset,
+        )
+      }
+
+      Panels.Upscale -> {
+        UpscalePanel(
+          mode = upscale,
+          onModeChange = onUpscaleChange,
+          onDismissRequest = onDismissRequest,
         )
       }
 

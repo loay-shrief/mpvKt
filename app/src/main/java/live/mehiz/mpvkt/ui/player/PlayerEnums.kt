@@ -57,6 +57,12 @@ enum class Debanding(@StringRes val titleRes: Int) {
   GPU(R.string.player_sheets_deband_gpu),
 }
 
+enum class UpscaleMode(@StringRes val titleRes: Int) {
+  Off(R.string.player_sheets_upscale_off),
+  Fsr(R.string.player_sheets_upscale_fsr),
+  Anime4K(R.string.player_sheets_upscale_anime4k),
+}
+
 enum class Sheets {
   None,
   PlaybackSpeed,
@@ -74,6 +80,7 @@ enum class Panels {
   AudioDelay,
   VideoFilters,
   VideoPresets,
+  Upscale,
 }
 
 sealed class PlayerUpdates {

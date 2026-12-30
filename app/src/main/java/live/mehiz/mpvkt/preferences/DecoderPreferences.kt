@@ -6,6 +6,7 @@ import dev.zacsweers.metro.SingleIn
 import live.mehiz.mpvkt.preferences.preference.PreferenceStore
 import live.mehiz.mpvkt.preferences.preference.getEnum
 import live.mehiz.mpvkt.ui.player.Debanding
+import live.mehiz.mpvkt.ui.player.UpscaleMode
 
 @Inject
 @SingleIn(AppScope::class)
@@ -33,4 +34,7 @@ class DecoderPreferences(preferenceStore: PreferenceStore) {
   // The user's playlists, serialized by Playlists. Same reason: the settings
   // export carries them with the rest of the app's settings.
   val musicPlaylists = preferenceStore.getString("music_playlists", "")
+
+  // Off, FSR or Anime4K: which bundled upscaling shaders the player applies.
+  val upscaleMode = preferenceStore.getEnum("upscale_mode", UpscaleMode.Off)
 }

@@ -5,6 +5,7 @@ import `is`.xyz.mpv.prop
 import `is`.xyz.mpv.propFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.preferences.AdvancedPreferences
 import live.mehiz.mpvkt.preferences.DecoderPreferences
 import live.mehiz.mpvkt.preferences.PlayerPreferences
@@ -13,6 +14,7 @@ import live.mehiz.mpvkt.ui.player.DebandSettings
 import live.mehiz.mpvkt.ui.player.Debanding
 import live.mehiz.mpvkt.ui.player.Decoder
 import live.mehiz.mpvkt.ui.player.VideoAspect
+import live.mehiz.mpvkt.ui.player.UpscaleMode
 import live.mehiz.mpvkt.ui.player.VideoFilters
 import live.mehiz.mpvkt.ui.player.mapState
 
@@ -37,6 +39,7 @@ class VideoSettings(
   }
   val statisticsPage: StateFlow<Int> = advancedPreferences.enabledStatisticsPage.stateIn(scope)
   val aspect: StateFlow<VideoAspect> = playerPreferences.videoAspect.stateIn(scope)
+  val upscale: StateFlow<UpscaleMode> = decoderPreferences.upscaleMode.stateIn(scope)
 
   fun setDecoder(decoder: Decoder) {
     mpv.prop("hwdec", decoder.value)
@@ -73,6 +76,11 @@ class VideoSettings(
   fun setDebandSetting(setting: DebandSettings, value: Int) {
     setting.preference(decoderPreferences).set(value)
     mpv.prop(setting.mpvProperty, value)
+  }
+
+  fun setUpscale(mode: UpscaleMode) {
+    decoderPreferences.upscaleMode.set(mode)
+    mpv.prop("glsl-shaders", UpscaleShaders.shaderList(mode))
   }
 
   fun setFilter(filter: VideoFilters, value: Int) {

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.HeadsetOff
 import androidx.compose.material.icons.filled.KeyboardAlt
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Timer
@@ -77,6 +78,7 @@ fun MoreSheet(
   onDismissRequest: () -> Unit,
   onEnterFiltersPanel: () -> Unit,
   onEnterPresetsPanel: () -> Unit,
+  onEnterUpscalePanel: () -> Unit,
   customButtons: ImmutableList<CustomButtonEntity>,
   modifier: Modifier = Modifier,
 ) {
@@ -149,6 +151,15 @@ fun MoreSheet(
             ) {
               Icon(imageVector = Icons.Default.Tune, contentDescription = null)
               Text(text = stringResource(id = R.string.player_sheets_filters_title))
+            }
+          }
+          TextButton(onClick = onEnterUpscalePanel) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+            ) {
+              Icon(imageVector = Icons.Default.Star, contentDescription = null)
+              Text(text = stringResource(id = R.string.player_sheets_upscale_title))
             }
           }
           TextButton(onClick = onEnterPresetsPanel) {

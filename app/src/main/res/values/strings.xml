@@ -248,6 +248,11 @@
     <string name="player_sheets_filters_hue">Hue</string>
     <string name="player_sheets_filters_warning">Some filters may not work on your current video driver</string>
     <string name="player_sheets_presets_title">Presets</string>
+    <string name="player_sheets_upscale_title">Upscale</string>
+    <string name="player_sheets_upscale_off">Off</string>
+    <string name="player_sheets_upscale_fsr">FSR</string>
+    <string name="player_sheets_upscale_anime4k">Anime4K</string>
+    <string name="player_sheets_upscale_summary">Upscaling shaders bundled in the app. Anime4K is tuned for animation; FSR suits live action and everything else. Shaders add work for the GPU, so turn them off if playback stutters.</string>
     <string name="player_sheets_presets_save">Save current settings as a preset</string>
     <string name="player_sheets_presets_name">Preset name</string>
     <string name="player_sheets_presets_delete">Delete preset</string>

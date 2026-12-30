@@ -718,6 +718,8 @@ private fun PlayerPanelsHost(viewModel: PlayerViewModel, onOpenPanel: (Panels) -
     deband = video.debanding.collectAsState().value,
     isGpuNextEnabled = video.isGpuNext.collectAsState().value,
     filterValue = { filterValues[it] ?: 0 },
+    upscale = video.upscale.collectAsState().value,
+    onUpscaleChange = video::setUpscale,
     debandSettings = { debandSettings[it] ?: 0 },
     modifier = Modifier,
   )

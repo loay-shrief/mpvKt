@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import live.mehiz.mpvkt.App
 import live.mehiz.mpvkt.R
 import live.mehiz.mpvkt.database.entities.CustomButtonEntity
+import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.database.entities.PlaybackStateEntity
 import live.mehiz.mpvkt.ui.player.controls.components.panels.toColorHexString
 import live.mehiz.mpvkt.ui.player.manager.PlayerManager
@@ -385,6 +386,10 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   }
 
   private fun postInitOptions() {
+    UpscaleShaders.shaderList(decoderPreferences.upscaleMode.get()).let {
+      if (it.isNotEmpty()) mpv.setOptionString("glsl-shaders", it)
+    }
+
     when (decoderPreferences.debanding.get()) {
       Debanding.None -> {}
       Debanding.CPU -> mpv.command("vf", "add", "@deband:gradfun=radius=12")

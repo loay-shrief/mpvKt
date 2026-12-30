@@ -135,6 +135,7 @@ fun PlayerSheets(
         onDismissRequest = onDismissRequest,
         onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
         onEnterPresetsPanel = { onOpenPanel(Panels.VideoPresets) },
+        onEnterUpscalePanel = { onOpenPanel(Panels.Upscale) },
         customButtons = buttons,
       )
     }
