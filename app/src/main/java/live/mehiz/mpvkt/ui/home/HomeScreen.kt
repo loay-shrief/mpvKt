@@ -86,34 +86,8 @@ object HomeScreen : Screen {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
       ) {
-        val uri = rememberTextFieldState()
-        var isUrlValid by remember { mutableStateOf(true) }
-        LaunchedEffect(uri.text) {
-          isUrlValid = uri.text.isNotEmpty() || isURLValid(uri.text.toString())
-        }
-        OutlinedTextField(
-          state = uri,
-          label = { Text(stringResource(R.string.home_url_input_label)) },
-          supportingText = {
-            Text(if (isUrlValid) "" else stringResource(R.string.home_invalid_protocol))
-          },
-          trailingIcon = {
-            if (!isUrlValid) Icon(Icons.Filled.Info, null)
-          },
-          isError = !isUrlValid,
-        )
-        Button(
-          onClick = { playFile(uri.text.toString(), context) },
-          enabled = uri.text.isNotBlank() && isUrlValid,
-        ) {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            Icon(Icons.Default.Link, null)
-            Text(text = stringResource(R.string.home_open_url))
-          }
-        }
+        // No URL entry: this build has no internet permission, so opening a
+        // link could not work. Local files only.
         val documentPicker = rememberLauncherForActivityResult(
           ActivityResultContracts.OpenDocument(),
         ) {
