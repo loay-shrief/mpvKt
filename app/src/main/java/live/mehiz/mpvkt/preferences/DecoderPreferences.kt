@@ -29,4 +29,8 @@ class DecoderPreferences(preferenceStore: PreferenceStore) {
   // Video filter presets, serialized by FilterPresets. Lives here so the
   // settings export carries them with the rest of the video settings.
   val filterPresets = preferenceStore.getString("filter_presets", "")
+
+  // The user's playlists, serialized by Playlists. Same reason: the settings
+  // export carries them with the rest of the app's settings.
+  val musicPlaylists = preferenceStore.getString("music_playlists", "")
 }
