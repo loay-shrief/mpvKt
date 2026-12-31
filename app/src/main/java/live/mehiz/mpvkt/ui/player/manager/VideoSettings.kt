@@ -88,7 +88,10 @@ class VideoSettings(
 
   fun setEqualizer(gains: List<Float>) {
     decoderPreferences.equalizerGains.set(Equalizer.serialize(gains))
-    mpv.prop("af", Equalizer.filterGraph(gains))
+    // The chain is only applied when there is audio to apply it to; on a file
+    // with no audio track the player rejects it, which used to crash.
+    if (mpv.getPropertyString("audio-format").isNullOrBlank()) return
+    runCatching { mpv.prop("af", Equalizer.filterGraph(gains)) }
   }
 
   fun setVibrance(value: Int) {
@@ -117,14 +120,14 @@ class VideoSettings(
    * ignores glsl-shaders, which is why the first attempt showed nothing on a
    * phone with gpu-next switched on.
    */
-  fun applyUpscale(mode: UpscaleMode) {
+  fun applyUpscale(mode: UpscaleMode) = runCatching {
     if (mode == UpscaleMode.Off) {
       mpv.setOptionString("glsl-shaders", "")
       mpv.prop("glsl-shaders", "")
-      return
+      return@runCatching
     }
     val shaders = UpscaleShaders.shaderList(mode)
-    if (shaders.isEmpty()) return
+    if (shaders.isEmpty()) return@runCatching
     mpv.setOptionString("glsl-shaders", shaders)
     mpv.setOptionString("vo", "gpu")
     mpv.setOptionString("gpu-context", "android")
@@ -142,10 +145,13 @@ class VideoSettings(
    * reached the picture on this renderer, while this chain demonstrably does.
    */
   fun applyColour(vibrance: Int, skin: Int, saturation: Int, sharpen: Float) {
-    mpv.command("vf", "remove", "@colour")
-    val graph = ColourFilters.graph(vibrance, skin, saturation, sharpen)
-    if (graph.isNotEmpty()) {
-      mpv.command("vf", "add", "@colour:lavfi=[$graph]")
+    // A file with no video track rejects video filters; never let that escape.
+    runCatching {
+      mpv.command("vf", "remove", "@colour")
+      val graph = ColourFilters.graph(vibrance, skin, saturation, sharpen)
+      if (graph.isNotEmpty()) {
+        mpv.command("vf", "add", "@colour:lavfi=[$graph]")
+      }
     }
   }
 

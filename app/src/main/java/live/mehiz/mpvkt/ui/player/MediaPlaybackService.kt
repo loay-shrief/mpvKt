@@ -608,33 +608,36 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   }
 
   private fun postInitOptions() {
-    Equalizer.filterGraph(Equalizer.parse(decoderPreferences.equalizerGains.get())).let {
-      if (it.isNotEmpty()) mpv.setOptionString("af", it)
-    }
-
-    ColourFilters.graph(
-      decoderPreferences.vibrance.get(),
-      decoderPreferences.skin.get(),
-      decoderPreferences.saturationFilter.get(),
-      sharpen = when (decoderPreferences.upscaleMode.get()) {
-        UpscaleMode.Off -> 0f
-        UpscaleMode.Fsr -> 1.0f
-        UpscaleMode.Anime4K -> 1.8f
-      },
-    ).let { graph ->
+    // Everything here is best effort. A filter chain that this file cannot take
+    // must never take playback down with it.
+    runCatching {
+      val graph = ColourFilters.graph(
+        decoderPreferences.vibrance.get(),
+        decoderPreferences.skin.get(),
+        decoderPreferences.saturationFilter.get(),
+        sharpen = when (decoderPreferences.upscaleMode.get()) {
+          UpscaleMode.Off -> 0f
+          UpscaleMode.Fsr -> 1.0f
+          UpscaleMode.Anime4K -> 1.8f
+        },
+      )
       if (graph.isNotEmpty()) mpv.command("vf", "add", "@colour:lavfi=[$graph]")
     }
 
-    when (decoderPreferences.debanding.get()) {
-      Debanding.None -> {}
-      Debanding.CPU -> mpv.command("vf", "add", "@deband:gradfun=radius=12")
-      Debanding.GPU -> mpv.setOptionString("deband", "yes")
+    runCatching {
+      when (decoderPreferences.debanding.get()) {
+        Debanding.None -> {}
+        Debanding.CPU -> mpv.command("vf", "add", "@deband:gradfun=radius=12")
+        Debanding.GPU -> mpv.setOptionString("deband", "yes")
+      }
     }
 
-    advancedPreferences.enabledStatisticsPage.get().let {
-      if (it != 0) {
-        mpv.command("script-binding", "stats/display-stats-toggle")
-        mpv.command("script-binding", "stats/display-page-$it")
+    runCatching {
+      advancedPreferences.enabledStatisticsPage.get().let {
+        if (it != 0) {
+          mpv.command("script-binding", "stats/display-stats-toggle")
+          mpv.command("script-binding", "stats/display-page-$it")
+        }
       }
     }
   }
@@ -788,6 +791,10 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
 
   private fun onFileLoaded() {
     val intent = playIntent ?: return
+    // Audio filters can only be set once there is an audio track to put them
+    // on: setting them earlier, or on a file with no audio, is what made the
+    // equalizer crash. Everything here is best-effort and never fatal.
+    applyAudioChain()
     fileName = getFileName(intent)
     setIntentExtras(intent.extras)
     val title = mpv.getPropertyString("media-title")
@@ -798,6 +805,15 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       mpv.prop("speed", playerPreferences.musicSpeed.get().toDouble())
     }
     ioScope.launch { loadVideoPlaybackState(name) }
+  }
+
+  /** Puts the saved equalizer on the file that just loaded, if it has audio. */
+  private fun applyAudioChain() {
+    if (mpv.getPropertyString("audio-format").isNullOrBlank()) return
+    val graph = Equalizer.filterGraph(Equalizer.parse(decoderPreferences.equalizerGains.get()))
+    runCatching {
+      if (graph.isEmpty()) mpv.prop("af", "") else mpv.prop("af", graph)
+    }
   }
 
   private fun setIntentExtras(extras: android.os.Bundle?) {

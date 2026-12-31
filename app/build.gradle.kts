@@ -30,8 +30,8 @@ android {
     // Personal slim build: every build gets its own visible version so the
     // installed copy can be told apart. Bump both numbers in the commit that
     // triggers the build (slim.1, slim.2, ...).
-    versionCode = 33
-    versionName = "0.1.6-slim.21"
+    versionCode = 34
+    versionName = "0.1.6-slim.22"
 
     vectorDrawables {
       useSupportLibrary = true
