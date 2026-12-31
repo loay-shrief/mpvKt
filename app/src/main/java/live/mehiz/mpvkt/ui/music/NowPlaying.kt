@@ -4,6 +4,11 @@ import android.content.ContentUris
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +51,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -101,6 +108,48 @@ fun NowPlaying(
   val currentUri = queue.getOrNull(queueIndex)
   val currentTrack = tracks.firstOrNull { it.uri == currentUri }
 
+  // Motion here is deliberately small and one-shot, except the artwork, which
+  // breathes only while a track is playing and comes to rest the moment it is
+  // paused, so nothing keeps redrawing behind a stopped player.
+  val breathing = remember { Animatable(1f) }
+  LaunchedEffect(paused) {
+    if (paused) {
+      breathing.animateTo(1f, tween(400, easing = FastOutSlowInEasing))
+    } else {
+      while (true) {
+        breathing.animateTo(1.035f, tween(6000, easing = FastOutSlowInEasing))
+        breathing.animateTo(1f, tween(6000, easing = FastOutSlowInEasing))
+      }
+    }
+  }
+
+  // A new track fades its artwork in and settles from slightly small, which
+  // reads as the record changing without moving anything else on the screen.
+  val artworkEnter = remember { Animatable(1f) }
+  LaunchedEffect(currentTrack?.albumId) {
+    artworkEnter.snapTo(0f)
+    artworkEnter.animateTo(1f, tween(300, easing = FastOutSlowInEasing))
+  }
+
+  // The playhead glides between polls instead of stepping every half second.
+  // Dragging the bar takes over the value and seeks once, on release.
+  var scrub by remember { mutableStateOf<Float?>(null) }
+  val playhead = remember { Animatable(0f) }
+  LaunchedEffect(queueIndex) { playhead.snapTo(position.toFloat()) }
+  LaunchedEffect(position, duration, scrub) {
+    if (scrub == null && duration > 0) {
+      playhead.animateTo(
+        targetValue = position.coerceIn(0, duration).toFloat(),
+        animationSpec = tween(520, easing = LinearEasing),
+      )
+    }
+  }
+
+  // The queue slides up once when the screen opens, a few rows at a time, so
+  // the list arrives rather than appearing.
+  var queueIn by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) { queueIn = true }
+
   var artwork by remember(currentTrack?.albumId) { mutableStateOf<ImageBitmap?>(null) }
   LaunchedEffect(currentTrack?.albumId) {
     artwork = loadArtwork(context, currentTrack?.albumId)
@@ -115,6 +164,13 @@ fun NowPlaying(
     Box(
       modifier = Modifier
         .size(220.dp)
+        .graphicsLayer {
+          val enter = artworkEnter.value
+          val scale = (0.94f + 0.06f * enter) * breathing.value
+          scaleX = scale
+          scaleY = scale
+          alpha = 0.3f + 0.7f * enter
+        }
         .clip(RoundedCornerShape(16.dp))
         .background(MaterialTheme.colorScheme.surfaceVariant),
       contentAlignment = Alignment.Center,
@@ -159,10 +215,15 @@ fun NowPlaying(
       modifier = Modifier.fillMaxWidth(),
     )
 
+    val span = if (duration > 0) duration.toFloat() else 1f
     Slider(
-      value = if (duration > 0) position.coerceIn(0, duration).toFloat() else 0f,
-      onValueChange = { service.seekToNow(it.toLong()) },
-      valueRange = 0f..(if (duration > 0) duration.toFloat() else 1f),
+      value = (scrub ?: playhead.value).coerceIn(0f, span),
+      onValueChange = { scrub = it },
+      onValueChangeFinished = {
+        scrub?.let { service.seekToNow(it.toLong()) }
+        scrub = null
+      },
+      valueRange = 0f..span,
       modifier = Modifier
         .fillMaxWidth()
         .padding(top = 8.dp),
@@ -224,21 +285,39 @@ fun NowPlaying(
       items(queue.size) { index ->
         val uri = queue[index]
         val track = tracks.firstOrNull { it.uri == uri }
+        val appear by animateFloatAsState(
+          targetValue = if (queueIn) 1f else 0f,
+          animationSpec = tween(
+            durationMillis = 220,
+            delayMillis = index.coerceAtMost(8) * 30,
+            easing = FastOutSlowInEasing,
+          ),
+          label = "queueItem",
+        )
+        val currentFactor by animateFloatAsState(
+          targetValue = if (index == queueIndex) 1f else 0f,
+          animationSpec = tween(250, easing = FastOutSlowInEasing),
+          label = "queueTint",
+        )
         ListItem(
           headlineContent = {
             Text(
               text = track?.title ?: uri.substringAfterLast('/'),
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
-              color = if (index == queueIndex) {
-                MaterialTheme.colorScheme.primary
-              } else {
-                MaterialTheme.colorScheme.onSurface
-              },
+              color = lerp(
+                MaterialTheme.colorScheme.onSurface,
+                MaterialTheme.colorScheme.primary,
+                currentFactor,
+              ),
             )
           },
           modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+              alpha = appear
+              translationY = (1f - appear) * 18.dp.toPx()
+            }
             .clickable { service.playQueueNow(queue, index) },
         )
       }
