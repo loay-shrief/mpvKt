@@ -3,6 +3,10 @@ name: Slim build
 
 on:
   workflow_dispatch:
+  # API dispatches are being refused for this repository, so a push to the
+  # build branch starts the same job.
+  push:
+    branches: [slim-no-internet]
 
 jobs:
   slim:
