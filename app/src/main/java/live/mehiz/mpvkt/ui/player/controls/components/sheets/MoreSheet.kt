@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.HeadsetOff
 import androidx.compose.material.icons.filled.KeyboardAlt
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Schedule
@@ -81,6 +83,10 @@ fun MoreSheet(
   onEnterPresetsPanel: () -> Unit,
   onEnterUpscalePanel: () -> Unit,
   onEnterEqualizerPanel: () -> Unit,
+  playbackSpeed: Float,
+  onSpeedStep: (Float) -> Unit,
+  onOpenSpeedSheet: () -> Unit,
+  onCycleRotation: () -> Unit,
   customButtons: ImmutableList<CustomButtonEntity>,
   modifier: Modifier = Modifier,
 ) {
@@ -180,6 +186,45 @@ fun MoreSheet(
             ) {
               Icon(imageVector = Icons.Default.List, contentDescription = null)
               Text(text = stringResource(id = R.string.player_sheets_presets_title))
+            }
+          }
+          // Speed and rotation, moved here from the bottom row of the player,
+          // where they were drawn but never took a tap. Same behaviour: a tap
+          // on the speed chip steps it by 0.25x and a long press opens the
+          // picker, and the chip always shows the speed that is set.
+          var speedChip by remember(playbackSpeed) { mutableStateOf(playbackSpeed) }
+          Box {
+            TextButton(onClick = {}) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+              ) {
+                Icon(imageVector = Icons.Default.Speed, contentDescription = null)
+                Text(text = stringResource(R.string.player_speed, speedChip))
+              }
+            }
+            Box(
+              modifier = Modifier
+                .matchParentSize()
+                .combinedClickable(
+                  onClick = {
+                    val next = if (speedChip >= 2f) 0.25f else speedChip + 0.25f
+                    speedChip = next
+                    onSpeedStep(next)
+                  },
+                  onLongClick = onOpenSpeedSheet,
+                  interactionSource = remember { MutableInteractionSource() },
+                  indication = null,
+                ),
+            )
+          }
+          TextButton(onClick = onCycleRotation) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+            ) {
+              Icon(imageVector = Icons.Default.ScreenRotation, contentDescription = null)
+              Text(text = stringResource(id = R.string.player_rotate))
             }
           }
         }

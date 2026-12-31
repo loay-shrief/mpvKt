@@ -64,6 +64,8 @@ fun PlayerSheets(
   buttons: ImmutableList<CustomButtonEntity>,
 
   onOpenPanel: (Panels) -> Unit,
+  onCycleRotation: () -> Unit,
+  onOpenSpeedSheet: () -> Unit,
   onDismissRequest: () -> Unit,
 ) {
   when (sheetShown) {
@@ -137,6 +139,10 @@ fun PlayerSheets(
         onEnterPresetsPanel = { onOpenPanel(Panels.VideoPresets) },
         onEnterUpscalePanel = { onOpenPanel(Panels.Upscale) },
         onEnterEqualizerPanel = { onOpenPanel(Panels.Equalizer) },
+        playbackSpeed = speed,
+        onSpeedStep = onSpeedChange,
+        onOpenSpeedSheet = onOpenSpeedSheet,
+        onCycleRotation = onCycleRotation,
         customButtons = buttons,
       )
     }

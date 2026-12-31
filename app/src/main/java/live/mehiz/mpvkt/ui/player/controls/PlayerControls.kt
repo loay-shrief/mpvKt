@@ -587,19 +587,9 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
           ) {
             val showChapterIndicator by playerPreferences.currentChaptersIndicator.collectAsState()
             BottomLeftPlayerControls(
-              playbackSpeed = playbackSpeed,
               showChapterIndicator = showChapterIndicator,
               currentChapter = chapters.getOrNull(currentChapter),
               onLockControls = viewModel::lockControls,
-              onCycleRotation = viewModel::cycleScreenRotations,
-              onPlaybackSpeedChange = {
-                playback.setSpeed(it)
-                if (playerManager.video.isAudio.value) {
-                  playerPreferences.musicSpeed.set(it)
-                } else {
-                  playback.setDefaultSpeed(it)
-                }
-              },
               onOpenSheet = onOpenSheet,
             )
           }
@@ -681,6 +671,10 @@ private fun PlayerSheetsHost(
     onOpenPanel = onOpenPanel,
     onPitchCorrectionChange = playerManager.audio::setPitchCorrection,
     pitchCorrection = pitchCorrection,
+    // Speed and rotation are reached from the More sheet now, with the same
+    // actions they had in the bottom row.
+    onCycleRotation = viewModel::cycleScreenRotations,
+    onOpenSpeedSheet = { onOpenSheet(Sheets.PlaybackSpeed) },
     onDismissRequest = { onOpenSheet(Sheets.None) },
   )
 }
