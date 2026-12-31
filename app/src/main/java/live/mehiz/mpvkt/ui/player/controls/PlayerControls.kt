@@ -21,10 +21,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -506,45 +506,31 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
             onMoreLongClick = { onOpenPanel(Panels.VideoFilters) },
           )
         }
-        // One row for both bottom groups. They used to be two separately
-        // constrained children, and the left one took its width from where the
-        // right one happened to start - which left it with stale bounds until
-        // something forced a rebuild (leaving and reopening the video). A Row
-        // measures its children on every layout pass, so the buttons always sit
-        // where they are drawn.
+        // Two rows, each its own child of the layout, each measured on every
+        // pass and sized to its own buttons. The speed and rotation buttons used
+        // to share a row whose width was taken from where the other group
+        // started; on a portrait phone that width could resolve to zero or to a
+        // stale value, which left the buttons drawn but untappable until the
+        // screen was rebuilt. Nothing here borrows width from a sibling any
+        // more: each row is measured against the parent, which in portrait is
+        // always the full window minus the horizontal padding.
         AnimatedVisibility(
           controlsShown && !areControlsLocked,
           enter = fadeIn(playerControlsEnterAnimationSpec()),
           exit = fadeOut(playerControlsExitAnimationSpec()),
-          modifier = Modifier.constrainAs(bottomLeftControls) {
-            bottom.linkTo(seekbar.top)
-            start.linkTo(seekbar.start)
-            end.linkTo(seekbar.end)
-            width = Dimension.fillToConstraints
-          },
+          modifier = Modifier
+            .zIndex(2f)
+            .constrainAs(bottomRightControls) {
+              bottom.linkTo(bottomLeftControls.top)
+              start.linkTo(parent.start)
+              end.linkTo(parent.end)
+            },
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
           ) {
-            val showChapterIndicator by playerPreferences.currentChaptersIndicator.collectAsState()
-            BottomLeftPlayerControls(
-              playbackSpeed = playbackSpeed,
-              showChapterIndicator = showChapterIndicator,
-              currentChapter = chapters.getOrNull(currentChapter),
-              onLockControls = viewModel::lockControls,
-              onCycleRotation = viewModel::cycleScreenRotations,
-              onPlaybackSpeedChange = {
-                playback.setSpeed(it)
-                if (playerManager.video.isAudio.value) {
-                  playerPreferences.musicSpeed.set(it)
-                } else {
-                  playback.setDefaultSpeed(it)
-                }
-              },
-              onOpenSheet = onOpenSheet,
-            )
-            Spacer(Modifier.weight(1f))
             val customButtonTitle by viewModel.primaryButtonTitle.collectAsState()
             val activity = LocalActivity.current!! as PlayerActivity
             val pipBlockedMessage = stringResource(R.string.player_pip_unavailable)
@@ -579,6 +565,42 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
                   },
                 )
               },
+            )
+          }
+        }
+        AnimatedVisibility(
+          controlsShown && !areControlsLocked,
+          enter = fadeIn(playerControlsEnterAnimationSpec()),
+          exit = fadeOut(playerControlsExitAnimationSpec()),
+          modifier = Modifier
+            .zIndex(2f)
+            .constrainAs(bottomLeftControls) {
+              bottom.linkTo(seekbar.top)
+              start.linkTo(parent.start)
+              end.linkTo(parent.end)
+            },
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            val showChapterIndicator by playerPreferences.currentChaptersIndicator.collectAsState()
+            BottomLeftPlayerControls(
+              playbackSpeed = playbackSpeed,
+              showChapterIndicator = showChapterIndicator,
+              currentChapter = chapters.getOrNull(currentChapter),
+              onLockControls = viewModel::lockControls,
+              onCycleRotation = viewModel::cycleScreenRotations,
+              onPlaybackSpeedChange = {
+                playback.setSpeed(it)
+                if (playerManager.video.isAudio.value) {
+                  playerPreferences.musicSpeed.set(it)
+                } else {
+                  playback.setDefaultSpeed(it)
+                }
+              },
+              onOpenSheet = onOpenSheet,
             )
           }
         }
