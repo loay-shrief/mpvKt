@@ -63,17 +63,20 @@ object FilterPresets {
       saturation = -14,
       gamma = 12,
     ),
-    // His own base numbers with the saturation moved in three steps and the
-    // vibrance filter doing the colour work, so faces keep their own colour
-    // instead of going red.
+    // His own base numbers with the saturation moved in three steps.
+    //
+    // These three used to carry the vibrance and skin filters, which are lavfi
+    // filters and therefore run on the CPU for every frame - the one thing in
+    // this app that could stutter a mid-range phone. The other presets only
+    // touch mpv's own brightness/contrast/saturation/gamma, which the renderer
+    // does on the GPU for free. These three now work the same way: the colour
+    // lift comes from mpv's saturation, and the vibrance filter is left off.
     FilterPreset(
       name = "Vibrance 1",
       brightness = -6,
       contrast = 17,
       gamma = 10,
       saturation = 40,
-      vibrance = 55,
-      skin = 100,
     ),
     FilterPreset(
       name = "Vibrance 2",
@@ -81,8 +84,6 @@ object FilterPresets {
       contrast = 17,
       gamma = 10,
       saturation = 60,
-      vibrance = 55,
-      skin = 100,
     ),
     FilterPreset(
       name = "Vibrance 3",
@@ -90,8 +91,6 @@ object FilterPresets {
       contrast = 17,
       gamma = 10,
       saturation = 80,
-      vibrance = 55,
-      skin = 100,
     ),
     FilterPreset(
       name = "Soft",

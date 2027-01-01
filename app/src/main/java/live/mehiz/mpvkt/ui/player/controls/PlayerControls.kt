@@ -654,8 +654,11 @@ private fun PlayerSheetsHost(
   val upscaleMode by playerManager.video.upscale.collectAsState()
   val upscaleLabel = when {
     upscaleMode == UpscaleMode.Off -> "off"
-    UpscaleShaders.isInstalled(upscaleMode) -> upscaleMode.name
-    else -> "${upscaleMode.name} - shaders missing"
+    !UpscaleShaders.isInstalled(upscaleMode) -> "${upscaleMode.name} - shaders missing"
+    // An upscaler can only add detail when the video is smaller than the
+    // screen, so say that instead of leaving him looking for a change on a
+    // clip that fills the screen already.
+    else -> "${upscaleMode.name} - shows on clips smaller than the screen"
   }
 
   PlayerSheets(
