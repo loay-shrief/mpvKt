@@ -197,6 +197,8 @@ fun PlayerPanels(
         UpscalePanel(
           mode = upscale,
           onModeChange = onUpscaleChange,
+          sharpenHeavy = sharpenHeavy,
+          onSharpenHeavyChange = onSharpenHeavyChange,
           onDismissRequest = onDismissRequest,
         )
       }
