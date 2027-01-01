@@ -85,6 +85,7 @@ fun MoreSheet(
   onEnterEqualizerPanel: () -> Unit,
   decoderName: String,
   upscalerLabel: String,
+  equalizerLabel: String,
   customButtons: ImmutableList<CustomButtonEntity>,
   modifier: Modifier = Modifier,
 ) {
@@ -110,6 +111,13 @@ fun MoreSheet(
       )
       Text(
         text = stringResource(R.string.player_upscaler_status, upscalerLabel),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+      )
+      // Read back from mpv, not from what we asked for: this says whether the
+      // equalizer chain is actually attached.
+      Text(
+        text = stringResource(R.string.player_equalizer_status, equalizerLabel),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
       )

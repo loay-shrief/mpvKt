@@ -51,6 +51,11 @@ class DecoderPreferences(preferenceStore: PreferenceStore) {
   // Ten equalizer gains in dB, serialized by Equalizer.
   val equalizerGains = preferenceStore.getString("equalizer_gains", "")
 
+  // Off by default, and off in this build no matter what: applying the chain
+  // has crashed the player twice, so it stays behind this switch until the
+  // cause is named.
+  val equalizerEnabled = preferenceStore.getBoolean("equalizer_enabled", false)
+
   // Off, FSR or Anime4K: which bundled upscaling shaders the player applies.
   val upscaleMode = preferenceStore.getEnum("upscale_mode", UpscaleMode.Off)
 

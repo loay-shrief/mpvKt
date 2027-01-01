@@ -33,6 +33,7 @@ import live.mehiz.mpvkt.ui.player.controls.components.panels.components.MultiCar
 import live.mehiz.mpvkt.ui.player.controls.panelCardsColors
 import live.mehiz.mpvkt.ui.theme.spacing
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
+import me.zhanghai.compose.preference.SwitchPreference
 import kotlin.math.roundToInt
 
 /**
@@ -45,10 +46,12 @@ import kotlin.math.roundToInt
 @Composable
 fun EqualizerPanel(
   onGainsChange: (List<Float>) -> Unit,
+  onEnabledChange: (Boolean) -> Unit,
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val decoderPreferences = App.graph.decoderPreferences
+  val enabled by decoderPreferences.equalizerEnabled.collectAsState()
   val storedGains by decoderPreferences.equalizerGains.collectAsState()
   val gains = remember(storedGains) { Equalizer.parse(storedGains) }
 
@@ -66,6 +69,15 @@ fun EqualizerPanel(
       modifier = cardModifier.widthIn(max = CARDS_MAX_WIDTH),
     ) {
       ProvidePreferenceLocals {
+        // The equalizer is off until we know why attaching it crashed the
+        // player. The switch is here so it can be turned on deliberately, and
+        // the More sheet shows whether the chain actually attached.
+        SwitchPreference(
+          value = enabled,
+          onValueChange = onEnabledChange,
+          title = { Text("Enable equalizer") },
+          summary = { Text("Off by default: applying it has crashed the player twice.") },
+        )
         Column(
           modifier = Modifier
             .fillMaxWidth()

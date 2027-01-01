@@ -653,6 +653,13 @@ private fun PlayerSheetsHost(
   // whether the shader files are on disk and handed to the renderer.
   val upscaleMode by playerManager.video.upscale.collectAsState()
   val sharpenHeavy by playerManager.video.sharpenHeavy.collectAsState()
+  val equalizerOn by playerManager.video.equalizerEnabled.collectAsState()
+  val afChain by playerManager.video.audioFilterChain.collectAsState()
+  val equalizerLabel = when {
+    !equalizerOn -> "off"
+    afChain.isBlank() -> "on - not attached"
+    else -> "on, " + Regex("equalizer").findAll(afChain).count() + " bands attached"
+  }
   val upscaleLabel = buildString {
     when {
       upscaleMode == UpscaleMode.Off -> append("off")
@@ -710,6 +717,7 @@ private fun PlayerSheetsHost(
     buttons = customButtons.getButtons().toImmutableList(),
     onOpenPanel = onOpenPanel,
     upscalerLabel = upscaleLabel,
+    equalizerLabel = equalizerLabel,
     onPitchCorrectionChange = playerManager.audio::setPitchCorrection,
     pitchCorrection = pitchCorrection,
     onDismissRequest = { onOpenSheet(Sheets.None) },
@@ -784,6 +792,7 @@ private fun PlayerPanelsHost(viewModel: PlayerViewModel, onOpenPanel: (Panels) -
     upscale = video.upscale.collectAsState().value,
     sharpenHeavy = video.sharpenHeavy.collectAsState().value,
     onSharpenHeavyChange = video::setSharpenHeavy,
+    onEqualizerEnabledChange = video::setEqualizerEnabled,
     onUpscaleChange = { mode ->
       video.setUpscale(mode)
       // Say what happened: shaders load, or they are missing from the install.

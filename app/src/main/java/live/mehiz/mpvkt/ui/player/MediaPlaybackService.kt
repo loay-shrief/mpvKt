@@ -827,6 +827,8 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
    * being dropped and the equalizer never reached the audio chain at all.
    */
   private fun applyAudioChain(attempt: Int = 0) {
+    // Switched off: touch nothing at all on the audio chain.
+    if (!decoderPreferences.equalizerEnabled.get()) return
     // Never write a filter into an audio chain that is not there yet: that is
     // what crashed the player. Until the file reports an audio format the
     // saved value simply waits, and it is applied the moment the track is up.

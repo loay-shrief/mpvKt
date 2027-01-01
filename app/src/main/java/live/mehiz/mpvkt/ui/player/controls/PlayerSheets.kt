@@ -65,6 +65,7 @@ fun PlayerSheets(
 
   onOpenPanel: (Panels) -> Unit,
   upscalerLabel: String,
+  equalizerLabel: String,
   onDismissRequest: () -> Unit,
 ) {
   when (sheetShown) {
@@ -140,6 +141,7 @@ fun PlayerSheets(
         onEnterEqualizerPanel = { onOpenPanel(Panels.Equalizer) },
         decoderName = decoder.name,
         upscalerLabel = upscalerLabel,
+        equalizerLabel = equalizerLabel,
         customButtons = buttons,
       )
     }

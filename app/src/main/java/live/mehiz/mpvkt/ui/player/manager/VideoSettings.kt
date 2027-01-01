@@ -45,6 +45,9 @@ class VideoSettings(
   val aspect: StateFlow<VideoAspect> = playerPreferences.videoAspect.stateIn(scope)
   val upscale: StateFlow<UpscaleMode> = decoderPreferences.upscaleMode.stateIn(scope)
   val sharpenHeavy: StateFlow<Boolean> = decoderPreferences.sharpenHeavy.stateIn(scope)
+  val equalizerEnabled: StateFlow<Boolean> = decoderPreferences.equalizerEnabled.stateIn(scope)
+  // Read back what mpv actually has attached, not what we asked for.
+  val audioFilterChain: StateFlow<String> = mpv.propFlow("af", "")
   val vibrance: StateFlow<Int> = decoderPreferences.vibrance.stateIn(scope)
   val skin: StateFlow<Int> = decoderPreferences.skin.stateIn(scope)
   // Audio-only files report no video format; the speed sheet keeps a separate
@@ -101,7 +104,19 @@ class VideoSettings(
    */
   fun setEqualizer(gains: List<Float>) {
     decoderPreferences.equalizerGains.set(Equalizer.serialize(gains))
+    // Stored only. The chain is not written while the equalizer is switched
+    // off, and it is off until we can name why writing it crashes the player.
+    if (!decoderPreferences.equalizerEnabled.get()) return
     writeEqualizer(gains, attempt = 0)
+  }
+
+  fun setEqualizerEnabled(enabled: Boolean) {
+    decoderPreferences.equalizerEnabled.set(enabled)
+    if (enabled) {
+      writeEqualizer(Equalizer.parse(decoderPreferences.equalizerGains.get()), 0)
+    } else {
+      runCatching { mpv.prop("af", "") }
+    }
   }
 
   private fun writeEqualizer(gains: List<Float>, attempt: Int) {
