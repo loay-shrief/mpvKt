@@ -215,7 +215,6 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         mpv.setOptionString("glsl-shaders", shaders)
         mpv.setOptionString("vo", "gpu")
         mpv.setOptionString("gpu-context", "android")
-        mpv.setOptionString("scale", "ewa_lanczossharp")
         mpv.setPropertyString("vo", "gpu")
         voInUse = "gpu"
         mpv.prop("glsl-shaders", shaders)
@@ -566,7 +565,6 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         mpv.setOptionString("glsl-shaders", shaders)
         mpv.setOptionString("vo", "gpu")
         mpv.setOptionString("gpu-context", "android")
-        mpv.setOptionString("scale", "ewa_lanczossharp")
         voInUse = "gpu"
       }
     }
@@ -615,11 +613,6 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
         decoderPreferences.vibrance.get(),
         decoderPreferences.skin.get(),
         decoderPreferences.saturationFilter.get(),
-        sharpen = when (decoderPreferences.upscaleMode.get()) {
-          UpscaleMode.Off -> 0f
-          UpscaleMode.Fsr -> 1.0f
-          UpscaleMode.Anime4K -> 1.8f
-        },
       )
       if (graph.isNotEmpty()) mpv.command("vf", "add", "@colour:lavfi=[$graph]")
     }

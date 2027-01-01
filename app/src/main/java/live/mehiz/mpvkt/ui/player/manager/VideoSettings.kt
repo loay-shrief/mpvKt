@@ -110,7 +110,6 @@ class VideoSettings(
       vibrance = decoderPreferences.vibrance.get(),
       skin = decoderPreferences.skin.get(),
       saturation = decoderPreferences.saturationFilter.get(),
-      sharpen = 0f,
     )
   }
 
@@ -131,7 +130,9 @@ class VideoSettings(
     mpv.setOptionString("glsl-shaders", shaders)
     mpv.setOptionString("vo", "gpu")
     mpv.setOptionString("gpu-context", "android")
-    mpv.setOptionString("scale", "ewa_lanczossharp")
+    // No ewa_lanczossharp here. EASU does the upscaling inside the shader, so
+    // the extra scaler only added a second expensive pass over every frame on
+    // top of the one that was already running.
     // Re-setting vo is what makes the renderer rebuild with the chain loaded;
     // the property set is what a file that is already playing picks up.
     mpv.setPropertyString("vo", "gpu")
@@ -139,16 +140,15 @@ class VideoSettings(
   }
 
   /**
-   * One lavfi chain holds vibrance, the skin correction and the sharpening
-   * stage, applied and replaced together. Upscale used to have its own option
-   * plumbing (glsl-shaders, scale, scale-antiring, dscale) and none of it
-   * reached the picture on this renderer, while this chain demonstrably does.
+   * One lavfi chain holds vibrance and the skin correction, applied and
+   * replaced together. It carries no sharpening any more: that cost a CPU pass
+   * over every frame and FSR sharpens in its own shader.
    */
-  fun applyColour(vibrance: Int, skin: Int, saturation: Int, sharpen: Float) {
+  fun applyColour(vibrance: Int, skin: Int, saturation: Int) {
     // A file with no video track rejects video filters; never let that escape.
     runCatching {
       mpv.command("vf", "remove", "@colour")
-      val graph = ColourFilters.graph(vibrance, skin, saturation, sharpen)
+      val graph = ColourFilters.graph(vibrance, skin, saturation)
       if (graph.isNotEmpty()) {
         mpv.command("vf", "add", "@colour:lavfi=[$graph]")
       }

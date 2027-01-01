@@ -20,7 +20,7 @@ package live.mehiz.mpvkt.preferences
  * vibrance, selectivecolor, colorbalance.
  */
 object ColourFilters {
-  fun graph(vibrance: Int, skin: Int, saturation: Int, sharpen: Float = 0f): String {
+  fun graph(vibrance: Int, skin: Int, saturation: Int): String {
     val parts = mutableListOf<String>()
     if (vibrance > 0) {
       parts += "vibrance=intensity=${dec(vibrance / 100f)}"
@@ -38,12 +38,11 @@ object ColourFilters {
         parts += "selectivecolor=reds=${dec(0.35f * strength)} 0 0 0"
       }
     }
-    // The sharpening stage for Upscale lives in this same chain on purpose:
-    // this is the filter path that is proven to reach the picture, so a mode
-    // cannot silently do nothing.
-    if (sharpen > 0f) {
-      parts += "unsharp=luma_msize_x=5:luma_msize_y=5:luma_amount=${dec(sharpen)}"
-    }
+    // No sharpening stage lives here any more. It used to ride in this chain
+    // whenever Upscale was on, which put a 5x5 luma unsharp on the CPU for
+    // every frame of every video - the one thing in this build that could
+    // stutter a mid-range phone on its own. Real FSR sharpens in its own
+    // shader, and nothing else needs a CPU pass here.
     return parts.joinToString(",")
   }
 
