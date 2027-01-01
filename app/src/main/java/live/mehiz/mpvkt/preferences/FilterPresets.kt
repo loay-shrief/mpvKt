@@ -56,6 +56,16 @@ object FilterPresets {
       contrast = 6,
       saturation = 4,
     ),
+    // Vivid and Bright room in one tap: the brightness lift of Bright room with
+    // the contrast and saturation of Vivid. The values are merged, not stacked,
+    // and it stays on mpv's own GPU-side properties so it costs nothing per
+    // frame.
+    FilterPreset(
+      name = "Vivid Bright Room",
+      brightness = 22,
+      contrast = 18,
+      saturation = 30,
+    ),
     FilterPreset(
       name = "Night",
       brightness = -18,

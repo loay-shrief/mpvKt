@@ -99,6 +99,20 @@ fun MoreSheet(
         .verticalScroll(rememberScrollState()),
       verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
     ) {
+      // First thing in the sheet, above everything else: which decoder is
+      // running and what the upscaler is doing. These were below the button row
+      // and never showed up on his phone, and a diagnostic nobody can see is
+      // worse than none.
+      Text(
+        text = stringResource(R.string.player_decode_status, decoderName),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+      )
+      Text(
+        text = stringResource(R.string.player_upscaler_status, upscalerLabel),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+      )
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -150,13 +164,13 @@ fun MoreSheet(
               }
             }
           }
-          TextButton(onClick = onEnterFiltersPanel) {
+          TextButton(onClick = onEnterPresetsPanel) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             ) {
-              Icon(imageVector = Icons.Default.Tune, contentDescription = null)
-              Text(text = stringResource(id = R.string.player_sheets_filters_title))
+              Icon(imageVector = Icons.Default.List, contentDescription = null)
+              Text(text = stringResource(id = R.string.player_sheets_presets_title))
             }
           }
           TextButton(onClick = onEnterUpscalePanel) {
@@ -177,29 +191,17 @@ fun MoreSheet(
               Text(text = stringResource(id = R.string.player_sheets_equalizer_title))
             }
           }
-          TextButton(onClick = onEnterPresetsPanel) {
+          TextButton(onClick = onEnterFiltersPanel) {
             Row(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             ) {
-              Icon(imageVector = Icons.Default.List, contentDescription = null)
-              Text(text = stringResource(id = R.string.player_sheets_presets_title))
+              Icon(imageVector = Icons.Default.Tune, contentDescription = null)
+              Text(text = stringResource(id = R.string.player_sheets_filters_title))
             }
           }
         }
       }
-      // Which decoder is actually running. A phone that fell back to software
-      // decode drops frames on everything, and there was no way to see it from
-      // inside the player until now.
-      Text(
-        text = stringResource(R.string.player_decode_status, decoderName),
-        style = MaterialTheme.typography.bodySmall,
-      )
-      // What the upscaler is actually doing, not just where the switch sits.
-      Text(
-        text = stringResource(R.string.player_upscaler_status, upscalerLabel),
-        style = MaterialTheme.typography.bodySmall,
-      )
       Text(stringResource(R.string.player_sheets_stats_page_title))
       LazyRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
