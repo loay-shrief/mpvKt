@@ -84,6 +84,7 @@ fun MoreSheet(
   onEnterUpscalePanel: () -> Unit,
   onEnterEqualizerPanel: () -> Unit,
   decoderName: String,
+  upscalerLabel: String,
   customButtons: ImmutableList<CustomButtonEntity>,
   modifier: Modifier = Modifier,
 ) {
@@ -192,6 +193,11 @@ fun MoreSheet(
       // inside the player until now.
       Text(
         text = stringResource(R.string.player_decode_status, decoderName),
+        style = MaterialTheme.typography.bodySmall,
+      )
+      // What the upscaler is actually doing, not just where the switch sits.
+      Text(
+        text = stringResource(R.string.player_upscaler_status, upscalerLabel),
         style = MaterialTheme.typography.bodySmall,
       )
       Text(stringResource(R.string.player_sheets_stats_page_title))

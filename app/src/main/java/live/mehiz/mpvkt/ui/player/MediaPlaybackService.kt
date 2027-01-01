@@ -804,12 +804,21 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     ioScope.launch { loadVideoPlaybackState(name) }
   }
 
-  /** Puts the saved equalizer on the file that just loaded, if it has audio. */
+  /**
+   * Puts the saved equalizer on the file that just loaded.
+   *
+   * The write is retried once shortly after the file is loaded, because
+   * audio-format is often still empty at that instant: the first attempt was
+   * being dropped and the equalizer never reached the audio chain at all.
+   */
   private fun applyAudioChain() {
-    if (mpv.getPropertyString("audio-format").isNullOrBlank()) return
     val graph = Equalizer.filterGraph(Equalizer.parse(decoderPreferences.equalizerGains.get()))
-    runCatching {
+    fun write() = runCatching {
       if (graph.isEmpty()) mpv.prop("af", "") else mpv.prop("af", graph)
+    }
+    write()
+    if (mpv.getPropertyString("audio-format").isNullOrBlank()) {
+      mediaButtonHandler.postDelayed({ write() }, 500)
     }
   }
 

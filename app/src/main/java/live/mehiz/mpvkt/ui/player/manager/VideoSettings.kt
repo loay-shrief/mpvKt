@@ -89,9 +89,10 @@ class VideoSettings(
 
   fun setEqualizer(gains: List<Float>) {
     decoderPreferences.equalizerGains.set(Equalizer.serialize(gains))
-    // The chain is only applied when there is audio to apply it to; on a file
-    // with no audio track the player rejects it, which used to crash.
-    if (mpv.getPropertyString("audio-format").isNullOrBlank()) return
+    // Written every time, with no gate on the file's audio format. The gate was
+    // what made the equalizer look dead: audio-format is still empty for the
+    // first moments of a video, so every slider move was thrown away. The write
+    // is best effort, so a file with no audio cannot take playback down.
     runCatching { mpv.prop("af", Equalizer.filterGraph(gains)) }
   }
 

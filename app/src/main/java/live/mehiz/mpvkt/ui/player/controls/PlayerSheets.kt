@@ -64,6 +64,7 @@ fun PlayerSheets(
   buttons: ImmutableList<CustomButtonEntity>,
 
   onOpenPanel: (Panels) -> Unit,
+  upscalerLabel: String,
   onDismissRequest: () -> Unit,
 ) {
   when (sheetShown) {
@@ -138,6 +139,7 @@ fun PlayerSheets(
         onEnterUpscalePanel = { onOpenPanel(Panels.Upscale) },
         onEnterEqualizerPanel = { onOpenPanel(Panels.Equalizer) },
         decoderName = decoder.name,
+        upscalerLabel = upscalerLabel,
         customButtons = buttons,
       )
     }

@@ -649,6 +649,14 @@ private fun PlayerSheetsHost(
   val audioChannels by playerManager.audio.channels.collectAsState()
   val pitchCorrection by playerManager.audio.pitchCorrection.collectAsState()
   val customButtons by viewModel.customButtons.collectAsState()
+  // What the upscaler is really doing: the switch position alone does not say
+  // whether the shader files are on disk and handed to the renderer.
+  val upscaleMode by playerManager.video.upscale.collectAsState()
+  val upscaleLabel = when {
+    upscaleMode == UpscaleMode.Off -> "off"
+    UpscaleShaders.isInstalled(upscaleMode) -> upscaleMode.name
+    else -> "${upscaleMode.name} - shaders missing"
+  }
 
   PlayerSheets(
     sheetShown = sheetShown,
@@ -694,6 +702,7 @@ private fun PlayerSheetsHost(
     onCustomButtonLongClick = { playerManager.runCustomButton(it, longPress = true) },
     buttons = customButtons.getButtons().toImmutableList(),
     onOpenPanel = onOpenPanel,
+    upscalerLabel = upscaleLabel,
     onPitchCorrectionChange = playerManager.audio::setPitchCorrection,
     pitchCorrection = pitchCorrection,
     onDismissRequest = { onOpenSheet(Sheets.None) },
