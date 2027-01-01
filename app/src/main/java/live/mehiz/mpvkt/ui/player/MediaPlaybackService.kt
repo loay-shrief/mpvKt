@@ -811,14 +811,19 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
    * audio-format is often still empty at that instant: the first attempt was
    * being dropped and the equalizer never reached the audio chain at all.
    */
-  private fun applyAudioChain() {
-    val graph = Equalizer.filterGraph(Equalizer.parse(decoderPreferences.equalizerGains.get()))
-    fun write() = runCatching {
-      if (graph.isEmpty()) mpv.prop("af", "") else mpv.prop("af", graph)
-    }
-    write()
+  private fun applyAudioChain(attempt: Int = 0) {
+    // Never write a filter into an audio chain that is not there yet: that is
+    // what crashed the player. Until the file reports an audio format the
+    // saved value simply waits, and it is applied the moment the track is up.
     if (mpv.getPropertyString("audio-format").isNullOrBlank()) {
-      mediaButtonHandler.postDelayed({ write() }, 500)
+      if (attempt < 20) {
+        mediaButtonHandler.postDelayed({ applyAudioChain(attempt + 1) }, 250)
+      }
+      return
+    }
+    val graph = Equalizer.filterGraph(Equalizer.parse(decoderPreferences.equalizerGains.get()))
+    runCatching {
+      if (graph.isEmpty()) mpv.prop("af", "") else mpv.prop("af", graph)
     }
   }
 

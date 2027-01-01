@@ -4,6 +4,8 @@ import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.prop
 import `is`.xyz.mpv.propFlow
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.StateFlow
 import live.mehiz.mpvkt.data.UpscaleShaders
 import live.mehiz.mpvkt.preferences.ColourFilters
@@ -25,7 +27,7 @@ class VideoSettings(
   private val decoderPreferences: DecoderPreferences,
   private val advancedPreferences: AdvancedPreferences,
   private val playerPreferences: PlayerPreferences,
-  scope: CoroutineScope,
+  private val scope: CoroutineScope,
 ) {
   val decoder: StateFlow<Decoder> = mpv.propFlow<String>("hwdec-current")
     .mapState(scope, { Decoder.Auto }, Decoder::getDecoderFromValue)
@@ -87,12 +89,30 @@ class VideoSettings(
     mpv.prop(setting.mpvProperty, value)
   }
 
+  /**
+   * Saves the gains and puts the chain on the audio track.
+   *
+   * The value is always saved, and the filter is only written once the file
+   * reports an audio format - writing it earlier, into an audio chain that does
+   * not exist yet, is what crashed the player. When the track is not up yet the
+   * write is held and retried a moment later, so a slider moved during the
+   * first second of a video still lands instead of being thrown away.
+   */
   fun setEqualizer(gains: List<Float>) {
     decoderPreferences.equalizerGains.set(Equalizer.serialize(gains))
-    // Written every time, with no gate on the file's audio format. The gate was
-    // what made the equalizer look dead: audio-format is still empty for the
-    // first moments of a video, so every slider move was thrown away. The write
-    // is best effort, so a file with no audio cannot take playback down.
+    writeEqualizer(gains, attempt = 0)
+  }
+
+  private fun writeEqualizer(gains: List<Float>, attempt: Int) {
+    if (mpv.getPropertyString("audio-format").isNullOrBlank()) {
+      if (attempt < 12) {
+        scope.launch {
+          delay(250)
+          writeEqualizer(gains, attempt + 1)
+        }
+      }
+      return
+    }
     runCatching { mpv.prop("af", Equalizer.filterGraph(gains)) }
   }
 
