@@ -584,6 +584,12 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
               },
               onOpenSpeedSheet = { onOpenSheet(Sheets.PlaybackSpeed) },
               onCycleRotation = viewModel::cycleScreenRotations,
+              isStretched = aspectRatio == VideoAspect.Stretch,
+              onStretchToggle = {
+                viewModel.changeVideoAspect(
+                  if (aspectRatio == VideoAspect.Stretch) VideoAspect.Fit else VideoAspect.Stretch,
+                )
+              },
             )
           }
         }
