@@ -13,7 +13,12 @@ import live.mehiz.mpvkt.ui.player.UpscaleMode
 class DecoderPreferences(preferenceStore: PreferenceStore) {
   val tryHWDecoding = preferenceStore.getBoolean("try_hw_dec", true)
   val gpuNext = preferenceStore.getBoolean("gpu_next")
-  val useYUV420P = preferenceStore.getBoolean("use_yuv420p", true)
+  // Off by default. A format filter in the video chain means every decoded
+  // frame has to come out of the hardware decoder into system memory and be
+  // converted on the CPU before it is drawn, which costs frames on a mid-range
+  // phone for a conversion most files do not need. It stays available for the
+  // hardware that does need it.
+  val useYUV420P = preferenceStore.getBoolean("use_yuv420p", false)
 
   val debanding = preferenceStore.getEnum("debanding", Debanding.None)
   val debandIterations = preferenceStore.getInt("deband_iterations", 1)

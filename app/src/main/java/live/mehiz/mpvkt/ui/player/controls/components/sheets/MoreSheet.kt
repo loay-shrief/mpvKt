@@ -87,6 +87,7 @@ fun MoreSheet(
   onSpeedStep: (Float) -> Unit,
   onOpenSpeedSheet: () -> Unit,
   onCycleRotation: () -> Unit,
+  decoderName: String,
   customButtons: ImmutableList<CustomButtonEntity>,
   modifier: Modifier = Modifier,
 ) {
@@ -229,6 +230,13 @@ fun MoreSheet(
           }
         }
       }
+      // Which decoder is actually running. A phone that fell back to software
+      // decode drops frames on everything, and there was no way to see it from
+      // inside the player until now.
+      Text(
+        text = stringResource(R.string.player_decode_status, decoderName),
+        style = MaterialTheme.typography.bodySmall,
+      )
       Text(stringResource(R.string.player_sheets_stats_page_title))
       LazyRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),

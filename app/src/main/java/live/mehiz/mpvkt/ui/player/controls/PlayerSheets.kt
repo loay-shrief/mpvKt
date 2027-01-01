@@ -143,6 +143,7 @@ fun PlayerSheets(
         onSpeedStep = onSpeedChange,
         onOpenSpeedSheet = onOpenSpeedSheet,
         onCycleRotation = onCycleRotation,
+        decoderName = decoder.name,
         customButtons = buttons,
       )
     }
