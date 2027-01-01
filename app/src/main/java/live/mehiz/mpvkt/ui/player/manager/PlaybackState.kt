@@ -69,7 +69,10 @@ class PlaybackState(
   }
 
   fun setSpeed(speed: Float) {
-    mpv.prop("speed", speed)
+    // Written as a Double, the way the music path already wrote it. The Float
+    // form never reached the player: the chip and the sheet showed the new
+    // speed while the video kept its old rate.
+    mpv.setPropertyDouble("speed", speed.toDouble())
   }
 
   fun setDefaultSpeed(speed: Float) {

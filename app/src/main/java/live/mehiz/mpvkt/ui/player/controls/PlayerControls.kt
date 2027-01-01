@@ -573,6 +573,17 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
                   },
                 )
               },
+              playbackSpeed = playbackSpeed,
+              onSpeedStep = {
+                playback.setSpeed(it)
+                if (playerManager.video.isAudio.value) {
+                  playerPreferences.musicSpeed.set(it)
+                } else {
+                  playback.setDefaultSpeed(it)
+                }
+              },
+              onOpenSpeedSheet = { onOpenSheet(Sheets.PlaybackSpeed) },
+              onCycleRotation = viewModel::cycleScreenRotations,
             )
           }
         }
@@ -679,10 +690,6 @@ private fun PlayerSheetsHost(
     onOpenPanel = onOpenPanel,
     onPitchCorrectionChange = playerManager.audio::setPitchCorrection,
     pitchCorrection = pitchCorrection,
-    // Speed and rotation are reached from the More sheet now, with the same
-    // actions they had in the bottom row.
-    onCycleRotation = viewModel::cycleScreenRotations,
-    onOpenSpeedSheet = { onOpenSheet(Sheets.PlaybackSpeed) },
     onDismissRequest = { onOpenSheet(Sheets.None) },
   )
 }
