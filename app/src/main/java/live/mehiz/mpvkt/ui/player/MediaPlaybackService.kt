@@ -571,6 +571,10 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     mpv.setOptionString("vo", voInUse)
     mpv.setOptionString("profile", "fast")
     mpv.setOptionString("hwdec", if (decoderPreferences.tryHWDecoding.get()) "auto" else "no")
+    // When the phone cannot keep up, drop late frames instead of letting the
+    // whole pipeline fall behind the audio clock: a dropped frame reads as a
+    // small hiccup, a stalled pipeline reads as a broken video.
+    mpv.setOptionString("framedrop", "vo")
 
     if (decoderPreferences.useYUV420P.get()) mpv.setOptionString("vf", "format=yuv420p")
 

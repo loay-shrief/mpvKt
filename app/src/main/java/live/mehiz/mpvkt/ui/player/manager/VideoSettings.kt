@@ -53,15 +53,16 @@ class VideoSettings(
     mpv.prop("hwdec", decoder.value)
   }
 
+  /** The decoder a tap on the decoder button would switch to. */
+  fun nextDecoder(): Decoder = when (decoder.value) {
+    Decoder.HWPlus -> Decoder.HW
+    Decoder.HW -> Decoder.SW
+    Decoder.SW -> Decoder.HWPlus
+    Decoder.AutoCopy, Decoder.Auto -> Decoder.SW
+  }
+
   fun cycleDecoder() {
-    setDecoder(
-      when (decoder.value) {
-        Decoder.HWPlus -> Decoder.HW
-        Decoder.HW -> Decoder.SW
-        Decoder.SW -> Decoder.HWPlus
-        Decoder.AutoCopy, Decoder.Auto -> Decoder.SW
-      },
-    )
+    setDecoder(nextDecoder())
   }
 
   fun setDebanding(debanding: Debanding) {

@@ -494,7 +494,15 @@ fun PlayerControls(viewModel: PlayerViewModel, onBackPress: () -> Unit, modifier
           val showChaptersButton by playerPreferences.showChaptersButton.collectAsState()
           TopRightPlayerControls(
             decoder = decoder,
-            onDecoderClick = playerManager.video::cycleDecoder,
+            // A single tap here drops from Auto to software decoding, which on
+            // a mid-range phone turns every video into a slideshow. It used to
+            // happen with nothing on screen to show it, so say which decoder is
+            // now running.
+            onDecoderClick = {
+              val next = playerManager.video.nextDecoder()
+              playerManager.video.setDecoder(next)
+              viewModel.playerUpdate.update { PlayerUpdates.ShowText("Decoder: ${next.name}") }
+            },
             onDecoderLongClick = { onOpenSheet(Sheets.Decoders) },
             isChaptersVisible = showChaptersButton && chapters.isNotEmpty(),
             onChaptersClick = { onOpenSheet(Sheets.Chapters) },
