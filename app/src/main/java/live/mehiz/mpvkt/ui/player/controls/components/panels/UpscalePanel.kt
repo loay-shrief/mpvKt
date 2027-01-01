@@ -23,6 +23,7 @@ import live.mehiz.mpvkt.ui.player.controls.components.panels.components.MultiCar
 import live.mehiz.mpvkt.ui.player.controls.panelCardsColors
 import live.mehiz.mpvkt.ui.theme.spacing
 import me.zhanghai.compose.preference.ProvidePreferenceLocals
+import me.zhanghai.compose.preference.SwitchPreference
 
 /**
  * The upscale row: off, or one of the shader sets bundled in the APK.
@@ -34,6 +35,8 @@ import me.zhanghai.compose.preference.ProvidePreferenceLocals
 fun UpscalePanel(
   mode: UpscaleMode,
   onModeChange: (UpscaleMode) -> Unit,
+  sharpenHeavy: Boolean,
+  onSharpenHeavyChange: (Boolean) -> Unit,
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -55,6 +58,17 @@ fun UpscalePanel(
           Text(
             text = stringResource(R.string.player_sheets_upscale_summary),
             style = MaterialTheme.typography.bodyMedium,
+          )
+          // Its own switch, independent of the mode above, so it can be turned
+          // on with any preset or with none. It runs inside the bundled FSR
+          // shader (RCAS at its sharpest), so it costs a GPU pass and no CPU
+          // work, and it switches the GL renderer on by itself when the
+          // upscaler is off.
+          SwitchPreference(
+            value = sharpenHeavy,
+            onValueChange = onSharpenHeavyChange,
+            title = { Text(stringResource(R.string.player_sheets_sharpen_title)) },
+            summary = { Text(stringResource(R.string.player_sheets_sharpen_summary)) },
           )
           LazyRow(
             modifier = Modifier

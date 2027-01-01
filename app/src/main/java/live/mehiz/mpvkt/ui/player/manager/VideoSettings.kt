@@ -44,6 +44,7 @@ class VideoSettings(
   val statisticsPage: StateFlow<Int> = advancedPreferences.enabledStatisticsPage.stateIn(scope)
   val aspect: StateFlow<VideoAspect> = playerPreferences.videoAspect.stateIn(scope)
   val upscale: StateFlow<UpscaleMode> = decoderPreferences.upscaleMode.stateIn(scope)
+  val sharpenHeavy: StateFlow<Boolean> = decoderPreferences.sharpenHeavy.stateIn(scope)
   val vibrance: StateFlow<Int> = decoderPreferences.vibrance.stateIn(scope)
   val skin: StateFlow<Int> = decoderPreferences.skin.stateIn(scope)
   // Audio-only files report no video format; the speed sheet keeps a separate
@@ -141,14 +142,17 @@ class VideoSettings(
    * ignores glsl-shaders, which is why the first attempt showed nothing on a
    * phone with gpu-next switched on.
    */
-  fun applyUpscale(mode: UpscaleMode) = runCatching {
-    if (mode == UpscaleMode.Off) {
+  fun applyUpscale(mode: UpscaleMode, sharpen: Boolean = decoderPreferences.sharpenHeavy.get()) = runCatching {
+    val shaders = UpscaleShaders.shaderList(mode, sharpen)
+    if (shaders.isEmpty()) {
       mpv.setOptionString("glsl-shaders", "")
+      mpv.setOptionString("glsl-shader-opts", "")
       mpv.prop("glsl-shaders", "")
       return@runCatching
     }
-    val shaders = UpscaleShaders.shaderList(mode)
-    if (shaders.isEmpty()) return@runCatching
+    // Heavy sharpening alone still has to switch the renderer on, or the shader
+    // is never run: the same silent nothing we already had once with FSR.
+    mpv.setOptionString("glsl-shader-opts", UpscaleShaders.shaderOpts(sharpen, mode))
     mpv.setOptionString("glsl-shaders", shaders)
     mpv.setOptionString("vo", "gpu")
     mpv.setOptionString("gpu-context", "android")
@@ -177,8 +181,14 @@ class VideoSettings(
     }
   }
 
+  fun setSharpenHeavy(enabled: Boolean) {
+    decoderPreferences.sharpenHeavy.set(enabled)
+    applyUpscale(decoderPreferences.upscaleMode.get(), enabled)
+  }
+
   fun setUpscale(mode: UpscaleMode) {
     decoderPreferences.upscaleMode.set(mode)
+    applyUpscale(mode)
     applyColour()
     applyUpscale(mode)
   }

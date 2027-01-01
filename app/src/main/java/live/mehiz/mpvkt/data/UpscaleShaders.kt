@@ -58,7 +58,26 @@ object UpscaleShaders {
    * If a file is missing at this point - a failed copy at startup, say - it is
    * copied again here rather than handing mpv an empty or partial list.
    */
-  fun shaderList(mode: UpscaleMode): String {
+  fun shaderList(mode: UpscaleMode, sharpen: Boolean = false): String {
+    // Sharpening rides on the same bundled FSR shader: RCAS is the sharpening
+    // stage of FSR, and its strength is a parameter, so heavy sharpening costs
+    // one GPU pass and no CPU work. With Anime4K the FSR shader is not added on
+    // top, because two upscalers would fight each other.
+    val effectiveMode = if (sharpen && mode == UpscaleMode.Off) UpscaleMode.Fsr else mode
+    return listFor(effectiveMode)
+  }
+
+  /** The glsl-shader-opts that turn RCAS into heavy sharpening, or "" for none. */
+  fun shaderOpts(sharpen: Boolean, mode: UpscaleMode): String =
+    if (sharpen && mode != UpscaleMode.Anime4K) {
+      // Sharpness 0.0 is RCAS at its sharpest (2.0 is the softest). LUMA mode
+      // is the fast path for video and keeps the cost down on a phone.
+      "Sharpness=0.0,rcasEnable=1,UpscaleMode=1"
+    } else {
+      ""
+    }
+
+  private fun listFor(mode: UpscaleMode): String {
     val names = sets[mode].orEmpty()
     if (names.isEmpty()) return ""
     var dir = installedDir

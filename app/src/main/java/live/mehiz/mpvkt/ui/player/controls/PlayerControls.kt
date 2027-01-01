@@ -652,13 +652,17 @@ private fun PlayerSheetsHost(
   // What the upscaler is really doing: the switch position alone does not say
   // whether the shader files are on disk and handed to the renderer.
   val upscaleMode by playerManager.video.upscale.collectAsState()
-  val upscaleLabel = when {
-    upscaleMode == UpscaleMode.Off -> "off"
-    !UpscaleShaders.isInstalled(upscaleMode) -> "${upscaleMode.name} - shaders missing"
-    // An upscaler can only add detail when the video is smaller than the
-    // screen, so say that instead of leaving him looking for a change on a
-    // clip that fills the screen already.
-    else -> "${upscaleMode.name} - shows on clips smaller than the screen"
+  val sharpenHeavy by playerManager.video.sharpenHeavy.collectAsState()
+  val upscaleLabel = buildString {
+    when {
+      upscaleMode == UpscaleMode.Off -> append("off")
+      !UpscaleShaders.isInstalled(upscaleMode) -> append("${upscaleMode.name} - shaders missing")
+      // An upscaler can only add detail when the video is smaller than the
+      // screen, so say that instead of leaving him looking for a change on a
+      // clip that fills the screen already.
+      else -> append("${upscaleMode.name} - shows on clips smaller than the screen")
+    }
+    if (sharpenHeavy) append(" + heavy sharpen")
   }
 
   PlayerSheets(
@@ -778,6 +782,8 @@ private fun PlayerPanelsHost(viewModel: PlayerViewModel, onOpenPanel: (Panels) -
     isGpuNextEnabled = video.isGpuNext.collectAsState().value,
     filterValue = { filterValues[it] ?: 0 },
     upscale = video.upscale.collectAsState().value,
+    sharpenHeavy = video.sharpenHeavy.collectAsState().value,
+    onSharpenHeavyChange = video::setSharpenHeavy,
     onUpscaleChange = { mode ->
       video.setUpscale(mode)
       // Say what happened: shaders load, or they are missing from the install.

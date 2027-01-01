@@ -92,6 +92,8 @@ fun PlayerPanels(
   // Upscale panel state
   upscale: UpscaleMode,
   onUpscaleChange: (UpscaleMode) -> Unit,
+  sharpenHeavy: Boolean,
+  onSharpenHeavyChange: (Boolean) -> Unit,
   // Equalizer panel state
   onEqualizerChange: (List<Float>) -> Unit,
   // Vibrance, part of the filters card and of a preset

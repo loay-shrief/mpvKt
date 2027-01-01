@@ -282,6 +282,8 @@
     <string name="player_rotate" translatable="false">Rotation</string>
     <string name="player_decode_status" translatable="false">Decode: %1$s</string>
     <string name="player_upscaler_status" translatable="false">Upscaler: %1$s</string>
+    <string name="player_sheets_sharpen_title" translatable="false">Heavy sharpening</string>
+    <string name="player_sheets_sharpen_summary" translatable="false">Sharpens hard, on its own switch, with any preset or none. Runs on the GPU inside the FSR shader, so it does not stutter like the CPU filters do. Turns the shader path on by itself.</string>
     <string name="player_gesture_seek_indicator" translatable="false">%c%s\n[%s]</string>
 
     <string name="player_aspect_fit">Fit Screen</string>

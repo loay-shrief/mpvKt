@@ -204,24 +204,11 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
     // chain is set, the GL renderer is put in place, and the file is reloaded so
     // the renderer rebuilds with the chain loaded.
     decoderPreferences.upscaleMode.changes()
-      .onEach { mode ->
-        val shaders = UpscaleShaders.shaderList(mode)
-        if (mode == UpscaleMode.Off) {
-          mpv.setOptionString("glsl-shaders", "")
-          mpv.prop("glsl-shaders", "")
-          return@onEach
-        }
-        if (shaders.isEmpty()) return@onEach
-        mpv.setOptionString("glsl-shaders", shaders)
-        mpv.setOptionString("vo", "gpu")
-        mpv.setOptionString("gpu-context", "android")
-        mpv.setPropertyString("vo", "gpu")
-        voInUse = "gpu"
-        mpv.prop("glsl-shaders", shaders)
-        reloadCurrentEntry()
-      }
+      .onEach { mode -> applyShaderChain(mode, decoderPreferences.sharpenHeavy.get()) }
       .launchIn(scope)
-
+    decoderPreferences.sharpenHeavy.changes()
+      .onEach { sharpen -> applyShaderChain(decoderPreferences.upscaleMode.get(), sharpen) }
+      .launchIn(scope)
     mpv.propFlow<Boolean>("eof-reached")
       .onEach { reached ->
         if (reached == true) onTrackFinished()
@@ -559,9 +546,11 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
   private fun initOptions() {
     voInUse = if (decoderPreferences.gpuNext.get()) "gpu-next" else "gpu"
     val upscaleMode = decoderPreferences.upscaleMode.get()
-    if (upscaleMode != UpscaleMode.Off) {
+    val sharpenHeavy = decoderPreferences.sharpenHeavy.get()
+    if (upscaleMode != UpscaleMode.Off || sharpenHeavy) {
       // Real shaders need the GL renderer; gpu-next ignores glsl-shaders.
-      UpscaleShaders.shaderList(upscaleMode).takeIf { it.isNotEmpty() }?.let { shaders ->
+      UpscaleShaders.shaderList(upscaleMode, sharpenHeavy).takeIf { it.isNotEmpty() }?.let { shaders ->
+        mpv.setOptionString("glsl-shader-opts", UpscaleShaders.shaderOpts(sharpenHeavy, upscaleMode))
         mpv.setOptionString("glsl-shaders", shaders)
         mpv.setOptionString("vo", "gpu")
         mpv.setOptionString("gpu-context", "android")
@@ -802,6 +791,32 @@ class MediaPlaybackService : MediaBrowserServiceCompat() {
       mpv.prop("speed", playerPreferences.musicSpeed.get().toDouble())
     }
     ioScope.launch { loadVideoPlaybackState(name) }
+  }
+
+  /**
+   * Puts the shader chain in place for the current upscale mode and sharpening
+   * switch, and reloads the file so the renderer rebuilds with it. Sharpening on
+   * its own switches the GL renderer on, because glsl-shaders are ignored by the
+   * other renderer - the silent nothing we already had once.
+   */
+  private fun applyShaderChain(mode: UpscaleMode, sharpen: Boolean) {
+    val shaders = UpscaleShaders.shaderList(mode, sharpen)
+    runCatching {
+      if (shaders.isEmpty()) {
+        mpv.setOptionString("glsl-shaders", "")
+        mpv.setOptionString("glsl-shader-opts", "")
+        mpv.prop("glsl-shaders", "")
+        return
+      }
+      mpv.setOptionString("glsl-shader-opts", UpscaleShaders.shaderOpts(sharpen, mode))
+      mpv.setOptionString("glsl-shaders", shaders)
+      mpv.setOptionString("vo", "gpu")
+      mpv.setOptionString("gpu-context", "android")
+      mpv.setPropertyString("vo", "gpu")
+      voInUse = "gpu"
+      mpv.prop("glsl-shaders", shaders)
+      reloadCurrentEntry()
+    }
   }
 
   /**

@@ -53,4 +53,9 @@ class DecoderPreferences(preferenceStore: PreferenceStore) {
 
   // Off, FSR or Anime4K: which bundled upscaling shaders the player applies.
   val upscaleMode = preferenceStore.getEnum("upscale_mode", UpscaleMode.Off)
+
+  // Heavy sharpening on its own switch, so it can be combined with any preset
+  // or with no preset at all. Runs on the GPU inside the bundled FSR shader
+  // (RCAS at its sharpest), never as a CPU filter.
+  val sharpenHeavy = preferenceStore.getBoolean("sharpen_heavy", false)
 }
